@@ -670,12 +670,12 @@ async function loadLegalLaw(lawId) {
     $("#law-reader-warning").classList.add("hidden");
     const status = legalLawStatus(law.id);
     if (status && status.error) {
-      $("#law-reader-warning").textContent = "A última importação deste documento apresentou falha. O site mantém o conteúdo anterior, de " + formatDate(snapshot.captured_at) + ". A falha não apagou o texto anterior.";
+      $("#law-reader-warning").textContent = "A última importação Word deste documento falhou. O conteúdo anterior foi preservado, de " + formatDate(snapshot.captured_at) + ".";
       $("#law-reader-warning").classList.remove("hidden");
     }
     const warningParts = [];
     if (status && status.error) {
-      warningParts.push("A última consulta desta norma apresentou falha. O leitor está mostrando a última captura válida, de " + formatDate(snapshot.captured_at) + ". A falha não apagou o texto anterior.");
+      warningParts.push("A última importação Word falhou; o texto anterior foi preservado.");
     }
     if (law.source_note) warningParts.push(law.source_note);
     if (law.monitor_note) warningParts.push(law.monitor_note);
@@ -712,9 +712,7 @@ async function loadLegalLaw(lawId) {
       $("#law-current-article-title").textContent = "Texto por artigos indisponível";
       $("#law-article-text").textContent = law.study_blocked
         ? (law.study_block_reason || law.source_note || "O estudo deste documento está bloqueado porque o Word importado não passou pela leitura dos artigos obrigatórios.")
-        : law.id === "in-128-2022"
-          ? "Este documento não contém artigos separados para leitura. Revise a estrutura do Word e envie novamente."
-          : "O Word importado não contém artigos identificáveis para exibição individual.";
+        : "O Word importado não contém artigos identificáveis para exibição individual.";
       $("#law-favorite-article").disabled = true;
       $("#law-mark-difficult").disabled = true;
       $("#law-memory-create").disabled = true;
