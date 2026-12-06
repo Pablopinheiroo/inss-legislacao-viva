@@ -79,7 +79,7 @@ def document_config(path: Path, root: Path) -> dict:
             "word_require_all_articles": True,
             "study_priority": 1,
         }
-    if relative.lower() == "administrativo/art_37ao41.docx".lower():
+    if relative.lower() == "constitucional/art_37ao41.docx".lower():
         return {
             "id": "constituicao-art-37-41",
             "title": "Constituição Federal — arts. 37 a 41",
