@@ -30,7 +30,8 @@ Quando quiser atualizar uma norma, envie uma nova versão com o mesmo nome, subs
 - Use um único documento por norma.
 - Mantenha os cabeçalhos dos dispositivos no texto, por exemplo: `Art. 1º`, `§ 1º`, `I -` e `a)`.
 - O texto precisa conter a identificação da norma (número/ano, quando aplicável) para evitar associar um documento à lei errada.
-- O documento deve conter todos os artigos exigidos pelo recorte configurado em `data/laws.json`. O importador não completa automaticamente artigos que não estejam no Word.
+- O documento pode conter apenas parte dos artigos da norma. O importador guarda os artigos que encontrar e que pertençam ao recorte permitido em `data/laws.json`; por exemplo, um Word da Constituição com os arts. 5º a 17 não precisa conter também os arts. 37 a 204.
+- Se uma norma precisar exigir que todos os artigos configurados estejam no Word, isso pode ser ativado individualmente no catálogo com `"word_require_all_articles": true`.
 - Arquivos Word enviados por você são usados para importar e comparar versões. Isso **não significa** que o conteúdo tenha sido conferido automaticamente com o Diário Oficial ou que sua vigência esteja confirmada.
 
 Se a norma ainda não estiver cadastrada em `data/laws.json`, ela precisa ser adicionada ao catálogo antes que o arquivo Word possa ser associado a ela.
