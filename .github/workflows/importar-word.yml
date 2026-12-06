@@ -4,8 +4,11 @@ on:
   push:
     branches: [main]
     paths:
+      - "Administrativo/*.docx"
       - "Administrativo/**/*.docx"
+      - "Constitucional/*.docx"
       - "Constitucional/**/*.docx"
+      - "Previdenciario/*.docx"
       - "Previdenciario/**/*.docx"
   workflow_dispatch:
 
