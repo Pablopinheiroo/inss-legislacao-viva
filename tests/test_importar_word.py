@@ -23,11 +23,11 @@ class ImportarWordTests(unittest.TestCase):
             document.add_paragraph("I - observar o texto constitucional.")
         document.save(path)
 
-    def test_imports_two_constitution_ranges_from_distinct_folders_without_network(self):
+    def test_imports_both_constitution_ranges_from_constitucional_folder_without_network(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             self.make_docx(root / "Constitucional" / "art_5ao17.docx", 5, 17)
-            self.make_docx(root / "Administrativo" / "Art_37ao41.docx", 37, 41)
+            self.make_docx(root / "Constitucional" / "Art_37ao41.docx", 37, 41)
             with patch.object(importar_word.monitor, "fetch_text_with_diagnostics") as external:
                 result = importar_word.import_documents(root, "owner/repo", "abc123")
             external.assert_not_called()
@@ -36,6 +36,7 @@ class ImportarWordTests(unittest.TestCase):
             self.assertEqual(result["snapshots"]["constituicao-art-5-17"]["article_count"], 13)
             self.assertEqual(result["snapshots"]["constituicao-art-37-41"]["article_count"], 5)
             self.assertEqual(result["manifest"]["status"], "biblioteca_word")
+            self.assertEqual({law["matter"] for law in result["laws"]}, {"Direito Constitucional"})
 
     def test_empty_folders_produce_empty_library_and_no_remote_lookup(self):
         with tempfile.TemporaryDirectory() as directory:
