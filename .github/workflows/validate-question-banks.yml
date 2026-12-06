@@ -1,4 +1,4 @@
-name: Validate question banks
+name: Validar jogos vinculados aos Word
 
 on:
   push:
@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   validate:
-    name: Check legal basis and current snapshots
+    name: Conferir artigos e âncoras dos documentos Word
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -31,5 +31,5 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Validate question banks
+      - name: Validar bancos ativos de questões Word
         run: python scripts/validate_question_banks.py
