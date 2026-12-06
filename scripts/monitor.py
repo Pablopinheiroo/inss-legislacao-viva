@@ -859,17 +859,32 @@ def make_snapshot(
     all_articles = split_articles(text)
     include = law.get("include_articles")
     if include:
+        # Em arquivos Word fornecidos pelo usuário, importar apenas os artigos
+        # que estiverem presentes no documento e que já pertençam ao recorte
+        # permitido no catálogo. Isso permite enviar, por exemplo, somente
+        # os arts. 5º a 17 da Constituição sem exigir os outros artigos do site.
         articles = {key: all_articles[key] for key in include if key in all_articles}
-        if law.get("require_all_articles"):
+        require_all = (
+            law.get("word_require_all_articles", False)
+            if source_kind == WORD_SOURCE_KIND
+            else law.get("require_all_articles", False)
+        )
+        if require_all:
             missing = [key for key in include if key not in articles]
             if missing:
                 raise ValueError(
                     "A fonte não apresentou todos os artigos exigidos para o recorte: "
                     + ", ".join(missing)
                 )
+        if source_kind == WORD_SOURCE_KIND and not articles:
+            raise ValueError(
+                "O arquivo Word não contém artigos pertencentes ao recorte configurado para esta norma."
+            )
         scope = law.get("snapshot_scope", "selected_articles")
     else:
         articles = all_articles
+        if source_kind == WORD_SOURCE_KIND and not articles:
+            raise ValueError("O arquivo Word não contém artigos identificáveis.")
         scope = law.get("snapshot_scope", "all_detected_articles")
 
     components = {article: split_article_components(body) for article, body in articles.items()}
