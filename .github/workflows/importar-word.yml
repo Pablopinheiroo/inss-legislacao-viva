@@ -10,6 +10,8 @@ on:
       - "Constitucional/**/*.docx"
       - "Previdenciario/*.docx"
       - "Previdenciario/**/*.docx"
+      - "scripts/importar_word.py"
+      - "tests/test_importar_word.py"
       - ".github/workflows/importar-word.yml"
   workflow_dispatch:
 
