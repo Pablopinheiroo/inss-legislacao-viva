@@ -1,1 +1,56 @@
-[]
+[
+  {
+    "id": "constituicao-art-37-41",
+    "title": "Constituição Federal — arts. 37 a 41",
+    "short_title": "Constituição Federal — arts. 37 a 41",
+    "category": "Constituição",
+    "matter": "Direito Constitucional",
+    "subject": "Administração Pública e servidores públicos",
+    "include_articles": [
+      "Art. 37",
+      "Art. 38",
+      "Art. 39",
+      "Art. 40",
+      "Art. 41"
+    ],
+    "word_require_all_articles": true,
+    "study_priority": 1,
+    "enabled": true,
+    "study_blocked": false,
+    "source_kind": "arquivo_word_usuario",
+    "source_file_path": "Constitucional/Art_37ao41.docx",
+    "url": "https://github.com/Pablopinheiroo/inss-legislacao-viva/blob/main/Constitucional/Art_37ao41.docx",
+    "snapshot_scope": "selected_articles"
+  },
+  {
+    "id": "constituicao-art-5-17",
+    "title": "Constituição Federal — arts. 5º a 17",
+    "short_title": "Constituição Federal — arts. 5º a 17",
+    "category": "Constituição",
+    "matter": "Direito Constitucional",
+    "subject": "Direitos e garantias fundamentais, direitos sociais, nacionalidade, direitos políticos e partidos políticos",
+    "include_articles": [
+      "Art. 5",
+      "Art. 6",
+      "Art. 7",
+      "Art. 8",
+      "Art. 9",
+      "Art. 10",
+      "Art. 11",
+      "Art. 12",
+      "Art. 13",
+      "Art. 14",
+      "Art. 15",
+      "Art. 16",
+      "Art. 17"
+    ],
+    "word_require_all_articles": true,
+    "study_priority": 1,
+    "enabled": true,
+    "study_blocked": false,
+    "source_kind": "arquivo_word_usuario",
+    "source_file_path": "Constitucional/art_5ao17.docx",
+    "url": "https://github.com/Pablopinheiroo/inss-legislacao-viva/blob/main/Constitucional/art_5ao17.docx",
+    "snapshot_scope": "selected_articles"
+  }
+]
