@@ -211,7 +211,7 @@ function renderLaws() {
   list.replaceChildren();
   const trackedLaws = dashboardData && Array.isArray(dashboardData.laws) ? dashboardData.laws : [];
   const trackedCount = $("#tracked-laws-count");
-  if (trackedCount) trackedCount.textContent = trackedLaws.length + (trackedLaws.length === 1 ? " norma" : " normas");
+  if (trackedCount) trackedCount.textContent = trackedLaws.length + (trackedLaws.length === 1 ? " documento Word" : " documentos Word");
   trackedLaws.forEach(law => {
     const link = document.createElement("a");
     link.className = "law-item";
