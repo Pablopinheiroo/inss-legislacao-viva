@@ -1,6 +1,9 @@
 {
+  "source_kind": "fonte_externa",
+  "source_name": "Planalto — texto oficial",
+  "source_version_url": "https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2020/lei/l13985.htm",
   "snapshot_version": 4,
-  "captured_at": "2026-12-06T17:55:28Z",
+  "captured_at": "2026-12-06T18:35:36Z",
   "source_url_used": "https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2020/lei/l13985.htm",
   "source_revision": null,
   "parser_mode": "artigos",
