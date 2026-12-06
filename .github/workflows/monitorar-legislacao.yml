@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "data/laws.json"
+      - "fontes-word/**"
       - "scripts/**"
       - "tests/**"
       - "requirements.txt"
