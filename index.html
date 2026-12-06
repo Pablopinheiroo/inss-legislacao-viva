@@ -4,22 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f7fb">
-  <meta name="description" content="Acompanhe a legislação do INSS e treine Certo ou Errado, Lei Seca, encontre erros, descubra artigos, pratique afirmações e compare alterações.">
-  <title>Radar Legislativo INSS</title>
-  <link rel="stylesheet" href="styles.css?v=20261115-31">
+  <meta name="description" content="Biblioteca de Lei Seca alimentada por arquivos Word, com leitura dos artigos e jogos de memorização para o estudo do INSS.">
+  <title>Lei Seca INSS</title>
+  <link rel="stylesheet" href="styles.css?v=20261206-58">
   <script defer src="data-storage.js?v=20261114-1"></script>
-  <script defer src="app.js?v=20261206-57"></script>
+  <script defer src="app.js?v=20261206-58"></script>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-brand-area">
-      <a class="brand" href="./" aria-label="Radar Legislativo INSS — início">
+      <a class="brand" href="./" aria-label="Lei Seca INSS — início">
         <span class="brand-mark">R</span>
-        <span><strong>Radar Legislativo</strong><small>INSS · legislação e treino</small></span>
+        <span><strong>Lei Seca INSS</strong><small>Leitura · memorização · jogos</small></span>
       </a>
-      <button id="tab-radar" class="header-radar-button" type="button" aria-label="Abrir Radar legislativo">Radar legislativo</button>
+      <button id="tab-radar" class="header-radar-button" type="button" aria-label="Abrir materiais Word">Materiais Word</button>
     </div>
-    <button id="notification-button" class="bell-button" aria-label="Abrir avisos de alterações legislativas" aria-expanded="false">
+    <button id="notification-button" class="bell-button hidden" aria-label="Avisos desativados; o site não monitora atualizações legislativas" aria-expanded="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
       <span id="notification-badge" class="badge hidden">0</span>
       <span id="notification-study-indicator" class="notification-study-indicator hidden" aria-hidden="true"></span>
@@ -48,7 +48,7 @@
       <button id="tab-find-error" class="nav-tab" type="button">Encontre o erro</button>
       <button id="tab-article" class="nav-tab" type="button">Descubra o artigo</button>
       <button id="tab-multi-ce" class="nav-tab" type="button">Várias afirmações</button>
-      <button id="tab-before-after" class="nav-tab" type="button">Antes e depois</button>
+      <button id="tab-before-after" class="nav-tab hidden" type="button" aria-hidden="true" tabindex="-1">Antes e depois</button>
       <button id="tab-memory" class="nav-tab" type="button">Memorização ativa</button>
       <button id="tab-simulado" class="nav-tab" type="button">Simulados</button>
     </div>
@@ -129,40 +129,40 @@
 
   <main id="radar-view" class="page-shell hidden">
     <section class="intro">
-      <div><p class="eyebrow">PAINEL DE ACOMPANHAMENTO</p><h1>O que mudou na legislação?</h1><p class="subtitle">Diferenças detectadas nas normas acompanhadas para o estudo do INSS.</p></div>
+      <div><p class="eyebrow">ARQUIVOS DE ESTUDO</p><h1>Documentos Word</h1><p class="subtitle">Os textos da biblioteca e dos jogos vêm somente dos arquivos que você enviar ao repositório.</p></div>
       <div class="intro-actions">
-        <div class="status-pill" id="system-status"><span class="status-dot"></span><span>Carregando dados</span></div>
-        <a id="manual-check-button" class="primary-button" href="https://github.com/Pablopinheiroo/inss-legislacao-viva/actions/workflows/monitorar-legislacao.yml" target="_blank" rel="noopener noreferrer">Abrir verificação manual no GitHub ↗</a>
+        <div class="status-pill" id="system-status"><span class="status-dot"></span><span>Aguardando documentos Word</span></div>
+        <a id="manual-check-button" class="primary-button" href="https://github.com/Pablopinheiroo/inss-legislacao-viva/tree/main/" target="_blank" rel="noopener noreferrer">Abrir pastas no GitHub ↗</a>
       </div>
     </section>
 
-    <p class="manual-check-note"><strong>O monitor usa a fonte definida para cada norma.</strong> Se houver um arquivo Word correspondente em <code>fontes-word/</code>, ele será importado no lugar da busca externa para aquela norma. As demais continuam sendo consultadas nas fontes cadastradas. A rotina automática está programada para todos os dias às 06:17 (horário de Brasília). Para antecipar a execução, abra o GitHub Actions e clique em <strong>Run workflow</strong>. Quando terminar, volte ao site e use <strong>Recarregar painel</strong>.</p>
+    <p class="manual-check-note"><strong>Como atualizar o material:</strong> envie o arquivo .docx na pasta da matéria e confirme o commit na branch main. O GitHub Actions extrai os artigos e publica os dados para o leitor e os jogos. Para substituir o conteúdo, envie outra versão com o mesmo nome. <strong>Não existe consulta ao Planalto, gov.br ou outras fontes, nem verificação automática de atualizações ou vigência.</strong></p>
 
-    <section class="stats-grid" aria-label="Resumo do monitoramento">
-      <article class="stat-card"><span class="stat-label">Alterações registradas</span><strong id="stat-changes">—</strong><small>no histórico</small></article>
-      <article class="stat-card"><span class="stat-label">Normas acompanhadas</span><strong id="stat-laws">—</strong><small>fontes cadastradas</small></article>
-      <article class="stat-card"><span class="stat-label">Última verificação</span><strong id="stat-check" class="stat-date">Aguardando</strong><small id="stat-check-note">A primeira execução ainda não ocorreu</small></article>
+    <section class="stats-grid" aria-label="Resumo dos documentos Word">
+      <article class="stat-card"><span class="stat-label">Monitoramento de alterações</span><strong id="stat-changes">Desativado</strong><small>este recurso não é utilizado</small></article>
+      <article class="stat-card"><span class="stat-label">Documentos Word importados</span><strong id="stat-laws">0</strong><small>nas três pastas por matéria</small></article>
+      <article class="stat-card"><span class="stat-label">Última importação</span><strong id="stat-check" class="stat-date">Aguardando</strong><small id="stat-check-note">Nenhum Word enviado ainda</small></article>
     </section>
 
-    <section class="toolbar">
-      <label class="search-box"><span class="sr-only">Buscar por norma ou artigo</span><input id="search-input" type="search" placeholder="Buscar norma ou artigo..."></label>
-      <label class="select-wrap"><span class="sr-only">Filtrar por tipo</span><select id="type-filter"><option value="todos">Todos os tipos</option><option value="alterado">Artigos alterados</option><option value="incluido">Artigos incluídos</option><option value="nao_encontrado">Artigos não localizados</option><option value="possivelmente_revogado">Possíveis revogações</option><option value="texto_integral_alterado">Texto integral</option></select></label>
-      <label class="select-wrap"><span class="sr-only">Filtrar por situação</span><select id="study-filter"><option value="todos">Todas as situações</option><option value="nao-estudado">Não estudado</option><option value="revisando">Revisando</option><option value="estudado">Estudado</option></select></label>
+    <section class="toolbar hidden" aria-hidden="true">
+      <label class="search-box"><span class="sr-only">Buscar por documento ou artigo</span><input id="search-input" type="search" placeholder="Buscar documento ou artigo..."></label>
+      <label class="select-wrap"><span class="sr-only">Filtrar por tipo</span><select id="type-filter"><option value="todos">Todos os tipos</option></select></label>
+      <label class="select-wrap"><span class="sr-only">Filtrar por situação</span><select id="study-filter"><option value="todos">Todas as situações</option></select></label>
     </section>
 
-    <section class="section-heading"><div><h2>Histórico de alterações</h2><p id="results-caption">Carregando histórico...</p></div><button id="refresh-button" class="text-button" type="button">Recarregar painel ↻</button></section>
-    <section id="change-list" class="change-list" aria-live="polite"><div class="empty-state"><h3>Carregando informações</h3><p>Consultando o arquivo de monitoramento.</p></div></section>
+    <section class="section-heading"><div><h2>Pastas para envio</h2><p id="results-caption">Constitucional, Administrativo e Previdenciário</p></div><button id="refresh-button" class="text-button" type="button">Recarregar dados ↻</button></section>
+    <section id="change-list" class="change-list" aria-live="polite"><div class="empty-state"><h3>Envie seus documentos Word</h3><p>Constitucional/art_5ao17.docx e Administrativo/Art_37ao41.docx.</p></div></section>
     <section class="sources-section">
-      <div class="section-heading"><div><h2>Normas acompanhadas</h2><p>Normas acompanhadas por fonte oficial ou por arquivo Word enviado ao GitHub.</p></div></div>
+      <div class="section-heading"><div><h2>Documentos importados</h2><p>Arquivos processados e disponíveis na biblioteca Lei Seca.</p></div></div>
       <details class="tracked-laws-disclosure">
         <summary>
-          <span>Exibir lista de normas</span>
-          <small id="tracked-laws-count">Carregando...</small>
+          <span>Exibir documentos</span>
+          <small id="tracked-laws-count">Aguardando envio</small>
         </summary>
         <div id="law-list" class="law-grid"></div>
       </details>
     </section>
-    <footer class="footer-note"><strong>Confirme sempre na fonte oficial.</strong><span>O painel compara capturas de texto. Ele não determina sozinho a data de publicação, a vigência ou o alcance jurídico da mudança.</span></footer>
+    <footer class="footer-note"><strong>Atenção ao texto escolhido.</strong><span>O conteúdo é exatamente o que foi importado do Word. O site não confirma a vigência nem avisa sobre mudanças legislativas; faça essa conferência por conta própria antes de usar como redação atual.</span></footer>
   </main>
 
   <main id="law-view" class="page-shell hidden">
@@ -170,11 +170,11 @@
       <div>
         <p class="eyebrow">BIBLIOTECA DE LEGISLAÇÃO</p>
         <h1>Lei Seca</h1>
-        <p class="subtitle">Veja todas as normas cadastradas, organizadas por matéria e assunto. Selecione uma para consultar os artigos disponíveis.</p>
+        <p class="subtitle">Leia os artigos dos documentos Word enviados, pesquise dispositivos e marque seu progresso.</p>
       </div>
       <div class="law-library-summary">
         <strong id="law-library-summary-count">Carregando biblioteca...</strong>
-        <span id="law-library-summary-note">Textos das capturas oficiais salvas no projeto.</span>
+        <span id="law-library-summary-note">Textos importados dos arquivos Word enviados pelo usuário.</span>
       </div>
     </section>
 
@@ -182,7 +182,7 @@
       <aside class="law-library-sidebar" aria-label="Biblioteca de normas">
         <div class="law-library-panel">
           <div class="section-heading">
-            <div><h2>Normas cadastradas</h2><p id="law-library-count">Carregando catálogo...</p></div>
+            <div><h2>Documentos cadastrados</h2><p id="law-library-count">Carregando catálogo...</p></div>
           </div>
           <label class="law-library-search">
             <span class="sr-only">Buscar norma</span>
@@ -192,8 +192,8 @@
             <span class="sr-only">Filtrar por matéria</span>
             <select id="law-library-category"><option value="todas">Todas as matérias</option></select>
           </label>
-          <label class="law-library-category">
-            <span class="sr-only">Filtrar por prioridade do edital</span>
+          <label class="law-library-category hidden">
+            <span class="sr-only">Filtrar por prioridade</span>
             <select id="law-library-priority">
               <option value="todas">Todas as prioridades</option>
               <option value="1">Prioridade 1 — máxima</option>
