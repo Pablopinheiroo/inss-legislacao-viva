@@ -10,6 +10,7 @@ on:
       - "Constitucional/**/*.docx"
       - "Previdenciario/*.docx"
       - "Previdenciario/**/*.docx"
+      - ".github/workflows/importar-word.yml"
   workflow_dispatch:
 
 permissions:
@@ -53,6 +54,19 @@ jobs:
             echo "Os dados Word já estão atualizados."
           else
             git commit -m "Importa documentos Word para estudo"
-            git pull --rebase origin main
-            git push origin HEAD:main
+            pushed=false
+            for attempt in 1 2 3 4 5; do
+              git fetch origin main
+              git rebase origin/main
+              if git push origin HEAD:main; then
+                pushed=true
+                break
+              fi
+              echo "A branch main mudou durante a publicação; nova tentativa $attempt/5."
+              sleep 2
+            done
+            if [ "$pushed" != "true" ]; then
+              echo "::error::Não foi possível publicar os dados Word após cinco tentativas."
+              exit 1
+            fi
           fi
