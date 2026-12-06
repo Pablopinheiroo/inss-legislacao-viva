@@ -1,5 +1,7 @@
 # Direito Administrativo
 
-Envie aqui os documentos Word da matéria. O arquivo inicial esperado é `Art_37ao41.docx`, com os arts. 37º a 41º da Constituição Federal.
+Pasta reservada para os documentos das normas e matérias classificadas como Direito Administrativo no edital.
 
-Após o envio na branch `main`, o GitHub Actions extrai os dispositivos e atualiza a biblioteca e os jogos. Não há consulta a sites externos nem verificação automática de atualizações.
+**Atenção:** os arts. 37 a 41 da Constituição Federal não devem ser enviados aqui. No edital INSS de 2022, esses dispositivos aparecem expressamente dentro de Noções de Direito Constitucional (item 14.2.2).
+
+Quando for adicionar leis ou outros atos de Direito Administrativo, envie os documentos Word nesta pasta.
