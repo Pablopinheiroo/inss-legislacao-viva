@@ -162,6 +162,8 @@ def main() -> int:
         article = (snapshot.get("articles") or {}).get(str(group.get("article_key") or ""))
         if not article or group.get("source_article_hash") != fingerprint(article):
             errors.append(f"Várias afirmações/{group.get('id')}: artigo/hash inválido.")
+        if normalize(group.get("literal_text")) != normalize(article or ""):
+            errors.append(f"Várias afirmações/{group.get('id')}: texto integral não corresponde ao Word.")
         for statement in group.get("statements", []):
             if normalize(statement.get("validation_phrase")) not in normalize(article or ""):
                 errors.append(f"Várias afirmações/{statement.get('id')}: âncora não encontrada.")
