@@ -23,6 +23,46 @@ FOLDERS = {
     "Previdenciario": "Direito Previdenciário",
 }
 
+EDITORIAL_NOTE_RE = re.compile(
+    r"\s*\(\s*(?:"
+    r"reda[cç][aã]o\s+dada\b|"
+    r"inclu[ií]d[oa]s?\b|"
+    r"vide\b|"
+    r"regulamento\b|"
+    r"vig[eê]ncia\b|"
+    r"produ[cç][aã]o\s+de\s+efeitos\b|"
+    r"efeitos?\s+financeiros\b|"
+    r"acrescentad[oa]s?\b|"
+    r"renumerad[oa]s?\b|"
+    r"transformad[oa]s?\b|"
+    r"retificad[oa]s?\b|"
+    r"republicad[oa]s?\b|"
+    r"promulgad[oa]s?\b|"
+    r"regulamentad[oa]s?\b|"
+    r"nr\b"
+    r")[^)]*\)",
+    re.IGNORECASE,
+)
+REVOKED_PROVENANCE_RE = re.compile(
+    r"\(\s*(revogad[oa]s?)\s+(?:pela|pelo|por)\s+[^)]*\)",
+    re.IGNORECASE,
+)
+
+
+def clean_editorial_notes(text: str) -> str:
+    """Retira notas históricas/editoriais, sem apagar o texto normativo."""
+    cleaned_lines = []
+    for raw_line in str(text or "").splitlines():
+        line = REVOKED_PROVENANCE_RE.sub(r"(\1)", raw_line)
+        line = EDITORIAL_NOTE_RE.sub("", line)
+        line = re.sub(r"[ \t]+", " ", line)
+        line = re.sub(r"\s+([,.;:])", r"\1", line)
+        line = re.sub(r"([,;])\s*[,;]+", r"\1", line)
+        line = line.strip()
+        if line:
+            cleaned_lines.append(line)
+    return "\n".join(cleaned_lines)
+
 def now_utc() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
@@ -273,7 +313,7 @@ def import_documents(root: Path = ROOT, repo: str = REPO, commit: str = COMMIT) 
         config = document_config(path, root)
         if any(existing["id"] == config["id"] for existing in laws):
             raise ValueError(f"Identificador duplicado para documentos Word: {config['id']}")
-        text = monitor.extract_docx_text(path)
+        text = clean_editorial_notes(monitor.extract_docx_text(path))
         stable_url, version_url = github_links(relative, repo, commit)
         law = {
             **config,
