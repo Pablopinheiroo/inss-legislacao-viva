@@ -8,7 +8,7 @@
   <title>Radar Legislativo INSS</title>
   <link rel="stylesheet" href="styles.css?v=20261115-31">
   <script defer src="data-storage.js?v=20261114-1"></script>
-  <script defer src="app.js?v=20261115-56"></script>
+  <script defer src="app.js?v=20261206-57"></script>
 </head>
 <body>
   <header class="topbar">
@@ -136,7 +136,7 @@
       </div>
     </section>
 
-    <p class="manual-check-note"><strong>O monitor compara a legislação oficial com as capturas salvas no GitHub.</strong> A rotina automática está programada para todos os dias às 06:17 (horário de Brasília). Por enquanto, para antecipar uma consulta, abra o GitHub Actions e clique em <strong>Run workflow</strong>. Existe uma alternativa futura com GitHub App e autorização segura, mas ela ainda não foi configurada. Quando a execução terminar, volte ao site e use <strong>Recarregar painel</strong>.</p>
+    <p class="manual-check-note"><strong>O monitor usa a fonte definida para cada norma.</strong> Se houver um arquivo Word correspondente em <code>fontes-word/</code>, ele será importado no lugar da busca externa para aquela norma. As demais continuam sendo consultadas nas fontes cadastradas. A rotina automática está programada para todos os dias às 06:17 (horário de Brasília). Para antecipar a execução, abra o GitHub Actions e clique em <strong>Run workflow</strong>. Quando terminar, volte ao site e use <strong>Recarregar painel</strong>.</p>
 
     <section class="stats-grid" aria-label="Resumo do monitoramento">
       <article class="stat-card"><span class="stat-label">Alterações registradas</span><strong id="stat-changes">—</strong><small>no histórico</small></article>
@@ -153,7 +153,7 @@
     <section class="section-heading"><div><h2>Histórico de alterações</h2><p id="results-caption">Carregando histórico...</p></div><button id="refresh-button" class="text-button" type="button">Recarregar painel ↻</button></section>
     <section id="change-list" class="change-list" aria-live="polite"><div class="empty-state"><h3>Carregando informações</h3><p>Consultando o arquivo de monitoramento.</p></div></section>
     <section class="sources-section">
-      <div class="section-heading"><div><h2>Normas acompanhadas</h2><p>Fontes públicas oficiais cadastradas no projeto.</p></div></div>
+      <div class="section-heading"><div><h2>Normas acompanhadas</h2><p>Normas acompanhadas por fonte oficial ou por arquivo Word enviado ao GitHub.</p></div></div>
       <details class="tracked-laws-disclosure">
         <summary>
           <span>Exibir lista de normas</span>
