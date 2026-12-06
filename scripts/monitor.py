@@ -371,12 +371,16 @@ def word_source_path(law: dict[str, Any]) -> Path:
     return WORD_SOURCES / (str(law["id"]) + ".docx")
 
 
+def word_source_relative_path(path: Path) -> str:
+    try:
+        return path.relative_to(ROOT).as_posix()
+    except ValueError:
+        return "fontes-word/" + path.name
+
+
 def word_source_urls(law: dict[str, Any], path: Path) -> tuple[str, str, str]:
     """Retorna link estável do arquivo e link imutável da versão importada."""
-    try:
-        relative = path.relative_to(ROOT).as_posix()
-    except ValueError:
-        relative = "fontes-word/" + path.name
+    relative = word_source_relative_path(path)
 
     repository = os.environ.get("GITHUB_REPOSITORY", "Pablopinheiroo/inss-legislacao-viva")
     stable_url = "https://github.com/" + repository + "/blob/main/" + quote(relative, safe="/")
@@ -451,7 +455,7 @@ def fetch_law_text(law: dict[str, Any]) -> tuple[str, str, dict[str, Any]]:
             "source_status": "arquivo_word",
             "source_kind": WORD_SOURCE_KIND,
             "source_name": "Arquivo Word fornecido pelo usuário",
-            "source_file_path": local_word.relative_to(ROOT).as_posix(),
+            "source_file_path": word_source_relative_path(local_word),
             "source_version_url": version_url,
             "source_revision": revision,
             "source_attempts": [],
@@ -1312,7 +1316,7 @@ def run() -> int:
                 "url": law["url"],
                 "source_name": failed_source_name,
                 "source_kind": failed_source_kind,
-                "source_file_path": local_word.relative_to(ROOT).as_posix() if failed_word_source else None,
+                "source_file_path": word_source_relative_path(local_word) if failed_word_source else None,
                 "source_revision": "Arquivo Word com falha na importação" if failed_word_source else law.get("source_revision"),
                 "source_note": law.get("source_note"),
                 "last_checked": None,
