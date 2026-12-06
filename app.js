@@ -514,7 +514,7 @@ function renderLegalLibrary() {
     (!query || legalLawSearchText(law).includes(query))
   );
   list.replaceChildren();
-  $("#law-library-count").textContent = matches.length + " de " + legalLaws.length + " normas cadastradas";
+  $("#law-library-count").textContent = matches.length + " de " + legalLaws.length + " documentos Word";
   if (!matches.length) {
     const empty = document.createElement("p");
     empty.className = "law-library-loading";
@@ -643,7 +643,7 @@ async function loadLegalLaw(lawId) {
   $("#law-reader-empty").classList.remove("hidden");
   $("#law-reader").classList.add("hidden");
   $("#law-reader-empty").querySelector("h3").textContent = "Carregando " + (law.short_title || law.title) + "...";
-  $("#law-reader-empty").querySelector("p").textContent = "Abrindo a captura legislativa salva no projeto.";
+  $("#law-reader-empty").querySelector("p").textContent = "Abrindo o texto importado do documento Word.";
   try {
     const response = await fetch("data/snapshots/" + encodeURIComponent(law.id) + ".json?v=" + Date.now(), { cache: "no-store" });
     if (!response.ok) throw new Error("HTTP " + response.status);
@@ -2014,7 +2014,7 @@ async function loadClozeSnapshot() {
       $("#start-cloze").disabled=true;
     }
   } catch(error) {
-    $("#cloze-note").textContent="Não foi possível carregar a captura dessa norma. A verificação pode não ter sido concluída.";
+    $("#cloze-note").textContent="Não foi possível carregar o documento Word importado para esta matéria.";
     $("#cloze-article").disabled=true;$("#cloze-device").disabled=true;$("#start-cloze").disabled=true;
     console.error(error);
   }
@@ -2269,7 +2269,7 @@ function startClozeFromSelectedText() {
   const current={...clozeCurrent,text:selected,fullText:clozeCurrent.fullText||clozeCurrent.text,
     sourceType:"manual-selection",device_label:"Trecho selecionado"};
   renderClozeExercise(current,$("#cloze-difficulty").value);
-  $("#cloze-note").textContent="Treinando somente o trecho que você selecionou. A fonte oficial continua disponível abaixo.";
+  $("#cloze-note").textContent="Treinando somente o trecho que você selecionou do documento Word.";
 }
 function updateClozeSelectionToolbar() {
   const original=$("#cloze-original-text"),selection=window.getSelection();
@@ -2441,7 +2441,7 @@ function updateFindErrorFilters(){
     +($("#error-topic").value!=="todas"?" Assunto: "+$("#error-topic").selectedOptions[0]?.textContent+".":"")
     +($("#error-difficulty").value!=="todas"?" Dificuldade: "+$("#error-difficulty").selectedOptions[0]?.textContent+".":"")+findErrorCaptureNote
     +(findErrorSuspendedCount?" "+findErrorSuspendedCount+" item(ns) suspensos por incompatibilidade com o texto legal atual."+describeSuspendedQuestionItems(findErrorSuspendedItems):" Todos os itens disponíveis passaram pela conferência da redação correta.");
-  if(!findErrorItems.length)note.textContent+=" Faça uma nova verificação das normas e tente novamente.";
+  if(!findErrorItems.length)note.textContent+=" Envie um documento Word com os artigos necessários para alimentar este jogo.";
 }
 function loadFindErrorReviewQueue(){
   try{const value=JSON.parse(appStorage.getItem(ERROR_REVIEW_KEY)||"{}");return value&&typeof value==="object"&&!Array.isArray(value)?value:{};}
@@ -3889,7 +3889,7 @@ function renderBeforeAfterQuestion() {
   $("#before-after-law").textContent=change.law_short_title||change.law_title||"Norma";
   $("#before-after-article").textContent=change.article||"Dispositivo";
   $("#before-after-study-status").textContent=change.study_info?.label||loadBeforeAfterReviewQueue()[beforeAfterChangeId(change)]?.study_info?.label||"A situação de estudo deste artigo ainda não foi registrada.";
-  $("#before-after-prompt").textContent="Qual das duas versões corresponde à captura mais recente da fonte oficial?";
+  $("#before-after-prompt").textContent="Modo desativado: este projeto não acompanha versões legislativas.";
   $("#before-after-options").replaceChildren();
   question.options.forEach((option,index)=>{
     const button=document.createElement("button");button.type="button";button.className="before-after-option";button.setAttribute("aria-pressed","false");
@@ -4115,7 +4115,7 @@ async function ensureMemorySourceSnapshots() {
   })().catch(error => {
     memorySnapshotPromise = null;
     console.error("Falha ao ampliar o baralho de memorização:", error);
-    $("#memory-note").textContent = "Não foi possível ampliar o baralho agora. Os cartões dos bancos de questões continuam disponíveis; tente abrir este modo novamente.";
+    $("#memory-note").textContent = "Não foi possível carregar os artigos Word agora. Recarregue o site depois da importação dos documentos.";
   });
   return memorySnapshotPromise;
 }
@@ -4818,7 +4818,7 @@ function renderSimuladoDiagnostics(){
     card.append(head,detail);
     if(item.source){
       const link=document.createElement("a");link.href=item.source;link.target="_blank";link.rel="noopener noreferrer";
-      link.textContent="Consultar fonte oficial ↗";card.append(link);
+      link.textContent="Abrir documento Word ↗";card.append(link);
     }
     articleList.append(card);
   });
