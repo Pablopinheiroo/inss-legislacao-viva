@@ -69,6 +69,37 @@ class WordSourceTests(unittest.TestCase):
             self.assertEqual(snapshot["article_count"], 2)
             self.assertEqual(snapshot["source_kind"], "arquivo_word_usuario")
 
+    def test_constitution_word_excerpt_imports_only_articles_present_in_edital_cut(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "constituicao-1988.docx"
+            self.make_docx(
+                path,
+                "CONSTITUIÇÃO DA REPÚBLICA FEDERATIVA DO BRASIL DE 1988.\n"
+                "Art. 5º Todos são iguais perante a lei.\n"
+                "I - homens e mulheres são iguais em direitos e obrigações.\n"
+                "Art. 6º São direitos sociais a educação e a saúde.\n"
+                "Art. 7º São direitos dos trabalhadores urbanos e rurais."
+            )
+            law = {
+                "id": "constituicao-1988",
+                "title": "Constituição Federal de 1988",
+                "category": "Constituição",
+                "url": "https://example.org/constituicao",
+                "include_articles": ["Art. 5", "Art. 6", "Art. 7", "Art. 37", "Art. 149"],
+                "require_all_articles": True,
+            }
+            with patch.object(monitor, "WORD_SOURCES", Path(directory)):
+                text, source_url, diagnostics = monitor.fetch_law_text(law)
+            snapshot = monitor.make_snapshot(
+                text, law, source_url, "2026-12-06T00:00:00Z",
+                diagnostics["source_kind"],
+                diagnostics["source_name"],
+                diagnostics["source_revision"],
+                diagnostics["source_version_url"],
+            )
+            self.assertEqual(set(snapshot["articles"]), {"Art. 5", "Art. 6", "Art. 7"})
+            self.assertEqual(snapshot["article_count"], 3)
+
     def test_invalid_word_does_not_fall_back_to_external_source(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "lei-999-2024.docx"
