@@ -118,13 +118,13 @@ function typeLabel(type, change = {}) {
 }
 function renderStatus(data) {
   const pill = $("#system-status");
-  pill.className = "status-pill " + (data.status || "");
-  const label = data.status === "ok" ? "Verificação concluída" : data.status === "parcial" ? "Verificação parcial" : data.status === "erro" ? "Falha na verificação" : "Aguardando primeira verificação";
+  pill.className = "status-pill " + (data.status || "aguardando_word");
+  const label = data.status === "biblioteca_word" ? "Biblioteca Word" : "Aguardando documentos Word";
   pill.querySelector("span:last-child").textContent = label;
-  $("#stat-changes").textContent = data.changes ? data.changes.length : 0;
-  $("#stat-laws").textContent = data.laws ? data.laws.length : 0;
-  $("#stat-check").textContent = formatDate(data.last_check_attempt || data.last_successful_check);
-  $("#stat-check-note").textContent = data.summary || (data.last_successful_check ? "Última consulta concluída" : "A primeira execução ainda não ocorreu");
+  $("#stat-changes").textContent = "Desativado";
+  $("#stat-laws").textContent = Array.isArray(data.laws) ? data.laws.length : 0;
+  $("#stat-check").textContent = formatDate(data.last_word_import || data.generated_at);
+  $("#stat-check-note").textContent = data.last_word_import ? "Última importação manual de Word" : "Nenhum Word enviado ainda";
 }
 function updateBadge() {
   const lastSeen = appStorage.getItem(LAST_SEEN_KEY);
@@ -158,7 +158,7 @@ function createChangeCard(change) {
   node.querySelector(".change-summary").textContent = change.summary || "Diferença detectada entre duas verificações.";
   node.querySelector(".old-text").textContent = change.old_text || "Não havia texto anterior para comparação.";
   node.querySelector(".new-text").textContent = change.new_text || "O artigo não foi localizado na captura atual.";
-  node.querySelector(".source-link").href = change.source_url || "https://www.gov.br/";
+  node.querySelector(".source-link").href = change.source_url || "#";
   const select = node.querySelector(".study-select");
   select.value = stateFor(change.id);
   select.addEventListener("change", () => setStudyState(change.id, select.value));
@@ -196,9 +196,9 @@ function renderChanges() {
     const title = document.createElement("h3");
     const message = document.createElement("p");
     const noHistory = allChanges.length === 0;
-    title.textContent = noHistory ? "Nenhuma alteração registrada" : "Nenhum resultado encontrado";
+    title.textContent = noHistory ? "Monitoramento legislativo desativado" : "Nenhum resultado encontrado";
     message.textContent = noHistory
-      ? (dashboardData && dashboardData.last_successful_check ? "Nenhuma diferença foi identificada nas verificações concluídas. Consulte novamente depois da próxima execução." : "A primeira verificação ainda precisa ser executada. Depois dela, diferenças futuras aparecerão aqui.")
+      ? "Este site usa somente os documentos Word enviados às pastas por matéria. Não consulta fontes externas nem detecta alterações na legislação. Para trocar o texto estudado, envie uma nova versão do Word."
       : "Tente mudar os filtros ou a busca.";
     empty.append(title, message);
     list.append(empty);
@@ -232,8 +232,8 @@ function renderLaws() {
         status.classList.add("source-error");
       } else {
         status.textContent = "arquivo Word importado · " + law.article_count + " artigos";
-        status.title = "Arquivo: " + (law.source_file_path || "fontes-word/").toString()
-          + ". O site compara as versões enviadas; não confirma sozinho a vigência oficial.";
+        status.title = "Arquivo: " + (law.source_file_path || "pasta Word/").toString()
+          + ". O texto só muda quando uma nova versão é enviada; não há verificação de vigência.";
       }
     } else if (law.error) {
       const messages = {
@@ -346,7 +346,7 @@ async function loadDashboard() {
   } catch (error) {
     $("#system-status").className = "status-pill error";
     $("#system-status span:last-child").textContent = "Dados indisponíveis";
-    $("#change-list").textContent = "Não foi possível carregar os dados do monitoramento. Confira a publicação pelo GitHub Pages.";
+    $("#change-list").textContent = "Não foi possível carregar os dados da biblioteca Word. Confira a publicação pelo GitHub Pages.";
     console.error(error);
   }
 }
@@ -455,6 +455,21 @@ async function loadLegalLibrary() {
     legalLaws = Array.isArray(catalog) ? catalog : [];
     legalSourcePolicy=new Map(legalLaws.filter(law=>law&&law.id).map(law=>[law.id,law]));
     if(typeof syncLegacyLegalStudyEvents==="function")syncLegacyLegalStudyEvents();
+    if (!legalLaws.length) {
+      list.replaceChildren();
+      const empty = document.createElement("p");
+      empty.className = "law-library-loading";
+      empty.textContent = "Nenhum documento Word foi enviado. Adicione art_5ao17.docx em Constitucional/ e Art_37ao41.docx em Administrativo/.";
+      list.append(empty);
+      $("#law-library-count").textContent = "0 documentos Word importados";
+      $("#law-library-summary-count").textContent = "Aguardando documentos Word";
+      $("#law-library-summary-note").textContent = "O leitor será preenchido depois do envio dos arquivos nas pastas por matéria.";
+      $("#law-reader-empty").querySelector("h3").textContent = "Envie seus primeiros documentos Word";
+      $("#law-reader-empty").querySelector("p").textContent = "O site não consulta fontes externas. O conteúdo aparecerá aqui depois que você enviar os arquivos e o importador terminar.";
+      $("#law-reader").classList.add("hidden");
+      $("#law-reader-empty").classList.remove("hidden");
+      return;
+    }
     const matters = [...new Set(legalLaws.map(legalLawMatter))]
       .sort((a, b) => a.localeCompare(b, "pt-BR"));
     const matterSelect = $("#law-library-category");
@@ -473,7 +488,7 @@ async function loadLegalLibrary() {
     matterSelect.value = "todas";
     renderLegalLibrary();
     $("#law-library-summary-count").textContent = legalLaws.length + " normas cadastradas";
-    $("#law-library-summary-note").textContent = "Todas organizadas por matéria e assunto; textos conforme as capturas disponíveis.";
+    $("#law-library-summary-note").textContent = "Documentos Word enviados pelo usuário, organizados por matéria e assunto.";
     if (!legalLaws.length) throw new Error("O catálogo não contém normas cadastradas.");
     const preferred = legalLaws.find(law => law.id === "lei-8213-1991") || legalLaws[0];
     await loadLegalLaw(preferred.id);
@@ -593,15 +608,13 @@ function renderLegalLibrary() {
           source.target = "_blank";
           source.rel = "noopener noreferrer";
           const userWordSource = status && status.source_kind === "arquivo_word_usuario";
-          source.textContent = userWordSource ? "Arquivo Word no GitHub ↗" : "Fonte oficial ↗";
-          source.title = userWordSource
-            ? "Abrir a versão do arquivo Word usada pelo site"
-            : "Abrir a fonte oficial utilizada pelo monitoramento";
+          source.textContent = userWordSource ? "Arquivo Word no GitHub ↗" : "Documento Word ↗";
+          source.title = "Abrir o documento Word usado pelo site";
           metadata.append(source);
         } else {
           const noSource = document.createElement("small");
           noSource.className = "law-library-no-source";
-          noSource.textContent = "Fonte oficial não cadastrada";
+          noSource.textContent = "Documento Word ainda não enviado";
           metadata.append(noSource);
         }
 
@@ -653,7 +666,7 @@ async function loadLegalLaw(lawId) {
       : (law.url || snapshot.source_url_used);
     $("#law-reader-source").textContent = isUserWordSource
       ? "Abrir arquivo Word usado pelo site ↗"
-      : law.id === "in-128-2022" ? "Portal IN oficial do INSS ↗" : "Fonte oficial preferencial do Planalto ↗";
+      : "Abrir documento Word ↗";
     $("#law-reader-warning").classList.add("hidden");
     const status = legalLawStatus(law.id);
     if (status && status.error) {
@@ -667,7 +680,7 @@ async function loadLegalLaw(lawId) {
     if (law.source_note) warningParts.push(law.source_note);
     if (law.monitor_note) warningParts.push(law.monitor_note);
     if (isUserWordSource) {
-      warningParts.push("Este texto foi importado de um arquivo Word enviado ao GitHub. O site organiza os artigos e compara versões quando você substitui o arquivo, mas não verifica sozinho se o documento corresponde à redação oficial vigente. Confira a vigência na publicação oficial.");
+      warningParts.push("Este texto vem do arquivo Word enviado ao repositório. A biblioteca não consulta fontes externas nem verifica atualizações ou vigência. O conteúdo só muda quando um novo Word é enviado.");
     } else if (law.snapshot_trust_status === "captura_historica_nao_revalidada" ||
         (law.source_sync_status && law.source_sync_status !== "sincronizado_e_validado")) {
       let snapshotHost = "fonte registrada na captura";
@@ -712,7 +725,7 @@ async function loadLegalLaw(lawId) {
       $("#law-train-quiz").disabled = true;
       $("#law-train-facts").disabled = true;
       $("#law-article-count").textContent = "Sem artigos separados";
-      $("#law-reader-capture-note").textContent = "Consulta registrada em " + formatDate(snapshot.captured_at) + ".";
+      $("#law-reader-capture-note").textContent = "Word importado em " + formatDate(snapshot.captured_at) + ".";
       updateLegalLibrarySummary();
       return;
     }
@@ -1007,7 +1020,7 @@ function renderLegalHistoryItems(container, changes, emptyMessage) {
       || (legalSelectedLaw ? legalLawSourceUrl(legalSelectedLaw) : "https://www.gov.br/");
     source.target = "_blank";
     source.rel = "noopener noreferrer";
-    source.textContent = "Consultar fonte oficial ↗";
+    source.textContent = "Abrir documento Word ↗";
     footer.append(source);
 
     card.append(heading, summary, comparison, footer);
@@ -1957,7 +1970,7 @@ function updateClozeArticleOptions() {
     const label=type==="inciso"?"incisos":"parágrafos";
     $("#cloze-note").textContent=available.length+" artigos possuem "+label+" identificados. Escolha um artigo e, opcionalmente, um dispositivo específico.";
   } else {
-    $("#cloze-note").textContent=available.length+" artigos disponíveis nesta captura salva em "+formatDate(clozeSnapshot.snapshot.captured_at)+". Revalidação oficial pendente.";
+    $("#cloze-note").textContent=available.length+" artigos importados do Word em "+formatDate(clozeSnapshot.snapshot.captured_at)+". Não há verificação automática de atualizações.";
   }
 }
 function updateClozeDeviceOptions() {
@@ -2985,7 +2998,7 @@ async function loadQuestionBank() {
     updateQuizFilters();
     note.textContent = questionBank.length + " questões validadas pela captura local disponível. Filtros: matéria, assunto, norma, artigo e dificuldade."
       +(questionSuspendedCount?" "+questionSuspendedCount+" item(ns) suspensos por falta de fundamento, fonte ou divergência do artigo salvo."+describeSuspendedQuestionItems(questionSuspendedItems):" Todos os itens passaram pela conferência automática.")
-      +" Atenção: as capturas locais ainda aguardam revalidação direta nas fontes oficiais.";
+      +" Os exercícios ativos são conferidos somente contra os arquivos Word enviados; não há consulta externa.";
     const simulatorNote=$("#simulado-bank-note");
     if(simulatorNote)simulatorNote.textContent=questionBank.length>=60
       ?questionBank.length+" questões disponíveis. Os três formatos estão liberados: 10, 20 e 60 questões."
@@ -3317,6 +3330,8 @@ async function startQuizForLegalArticle() {
 }
 // -------------------- Modo Várias afirmações sobre o mesmo artigo --------------------
 function multiCECategoryForLaw(lawId) {
+  const registeredLaw = legalLaws.find(item => item.id === lawId);
+  if (registeredLaw && registeredLaw.matter) return registeredLaw.matter;
   if (lawId === "constituicao-1988" || lawId === "ec-103-2019") return "Direito Constitucional";
   if (lawId === "decreto-6029-2007" || lawId === "decreto-1171-1994") return "Ética";
   if (lawId === "lei-8112-1990" || lawId === "lei-9784-1999" || lawId === "lei-8429-1992") return "Direito Administrativo";
@@ -3402,7 +3417,7 @@ async function loadMultiCEBank() {
       (suspended?" "+suspended+" conjunto(s) suspenso(s) por incompatibilidade com a captura.":" Todos os conjuntos passaram pela conferência.");
     multiCESuspendedCount=suspended;
     if(suspended)$("#multi-ce-count-note").textContent+=describeSuspendedQuestionItems(multiCESuspendedItems);
-    if(!multiCEGroups.length)$("#multi-ce-count-note").textContent+=" Atualize as capturas legais e tente novamente.";
+    if(!multiCEGroups.length)$("#multi-ce-count-note").textContent+=" Envie um Word com estes artigos para liberar este modo.";
   }catch(error){
     multiCEGroups=[];
     $("#start-multi-ce").disabled=true;
@@ -3463,7 +3478,7 @@ function showMultiCEStatement(){
   renderTextWithHighlights($("#multi-ce-article-text"),group.literal_text,[item.validation_phrase],"multi-ce-legal-highlight");
   $("#multi-ce-article-capture").textContent=group.snapshot_captured_at
     ?"Texto da captura de "+formatDate(group.snapshot_captured_at)+"."
-    :"Texto da captura salva no projeto.";
+    :"Texto importado do documento Word.";
   $("#multi-ce-article-source").href=group.source_url||"#";
   $("#multi-ce-prompt").textContent=item.prompt;
   $("#multi-ce-true").disabled=false;
@@ -3842,7 +3857,7 @@ function prepareBeforeAfterBank() {
   else if(allChanges.length)note.textContent="Há "+allChanges.length+" registro(s) no Radar, mas nenhum é uma comparação confirmada de texto anterior e atual de artigo. Ausências na captura não são tratadas como revogações.";
   else if(dashboardData&&dashboardData.status==="ok")note.textContent="Nenhuma alteração artigo por artigo foi registrada. A última verificação consultou "+checked+" fontes sem detectar diferenças. Quando surgir uma alteração confirmada, ela entrará automaticamente na fila de revisão.";
   else if(dashboardData&&dashboardData.status==="parcial")note.textContent="A última verificação foi parcial. Ainda não há comparação de artigo confirmada; confira o estado das fontes no Radar.";
-  else note.textContent="O histórico ainda não está disponível. Recarregue o painel depois que o monitoramento concluir uma verificação.";
+  else note.textContent="Este modo está desativado: o site não monitora alterações legislativas entre versões de documentos.";
 }
 function prepareBeforeAfterQuestion(change) {
   const options=shuffle([{version:"old",text:beforeAfterText(change,"old")},{version:"new",text:beforeAfterText(change,"new")}]);
@@ -4118,7 +4133,7 @@ function buildMemoryDeck() {
         law_title: details.law_title || "Norma",
         article_label: details.article_label || articleKey,
         category: details.category || "Direito Previdenciário",
-        source_url: details.source_url || "https://www.gov.br/",
+        source_url: details.source_url || "#",
         literal_text: details.literal_text || "",
         prompts: [],
         captured_at: details.captured_at || null,
@@ -4266,13 +4281,13 @@ function buildMemoryDeck() {
   renderMemoryOverview();
   if (!memorySourceSnapshotsLoaded) {
     $("#memory-note").textContent = memoryCards.length
-      + " cartões iniciais disponíveis. Ao abrir este modo, o sistema também carregará as capturas das normas para ampliar o baralho.";
+      + " cartões iniciais disponíveis. Ao abrir este modo, o sistema também carregará os artigos dos documentos Word enviados.";
   } else {
     $("#memory-note").textContent = memoryCards.length
-      + " cartões disponíveis, montados com artigos das capturas salvas, questões conferidas contra esses textos, alterações registradas e cartões pessoais. Revalidação oficial pendente.";
+      + " cartões disponíveis, montados com artigos importados dos Word, questões vinculadas a esses textos e cartões pessoais. O conteúdo só muda com novos arquivos enviados.";
   }
   if (!memoryCards.length) {
-    $("#memory-note").textContent = "Nenhum cartão pôde ser montado. Confira se a Biblioteca Lei Seca e os bancos de estudo conseguiram carregar os artigos.";
+    $("#memory-note").textContent = "Nenhum cartão pôde ser montado. Envie os documentos Word e aguarde a importação para criar cartões a partir dos artigos.";
   }
 }
 
@@ -4454,7 +4469,7 @@ function renderMemoryCard() {
   $("#memory-law").textContent = card.law_title;
   $("#memory-article").textContent = card.article_label;
   $("#memory-prompt").textContent = card.currentPrompt?.text || "Explique o conteúdo deste artigo com suas palavras.";
-  const originLabels = { legal: "Artigo da lei", manual: "Cartão pessoal", change: "Alteração legislativa" };
+  const originLabels = { legal: "Artigo da lei", manual: "Cartão pessoal", change: "Comparação arquivada" };
   $("#memory-origin-tag").textContent = originLabels[card.source_type] || "Cartão";
   $("#memory-origin-tag").classList.toggle("hidden", !card.source_type);
   $("#memory-recall").value = "";
