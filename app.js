@@ -496,7 +496,7 @@ async function loadLegalLibrary() {
     list.replaceChildren();
     const note = document.createElement("p");
     note.className = "law-library-loading";
-    note.textContent = "Não foi possível carregar a biblioteca. Confira sua conexão e tente novamente.";
+    note.textContent = "Não foi possível carregar a biblioteca Word. Recarregue o site e tente novamente.";
     list.append(note);
     $("#law-library-summary-count").textContent = "Biblioteca indisponível";
     console.error("Falha ao carregar a biblioteca Lei Seca:", error);
@@ -670,7 +670,7 @@ async function loadLegalLaw(lawId) {
     $("#law-reader-warning").classList.add("hidden");
     const status = legalLawStatus(law.id);
     if (status && status.error) {
-      $("#law-reader-warning").textContent = "A última consulta desta norma apresentou falha. O leitor está mostrando a última captura válida, de " + formatDate(snapshot.captured_at) + ". A falha não apagou o texto anterior.";
+      $("#law-reader-warning").textContent = "A última importação deste documento apresentou falha. O site mantém o conteúdo anterior, de " + formatDate(snapshot.captured_at) + ". A falha não apagou o texto anterior.";
       $("#law-reader-warning").classList.remove("hidden");
     }
     const warningParts = [];
@@ -692,7 +692,7 @@ async function loadLegalLaw(lawId) {
       try { oldHost = new URL(snapshot.source_url_used).hostname; } catch (_) {}
       warningParts.push("A consulta está direcionada à fonte oficial preferencial, mas esta cópia ainda foi capturada de " + oldHost + ". O texto ainda aguarda nova captura direta do Planalto; não considere a troca do link uma validação do conteúdo capturado.");
     }
-    if (law.study_blocked) warningParts.push("Estudo bloqueado até a importação e limpeza do texto integral vigente.");
+    if (law.study_blocked) warningParts.push("Estudo bloqueado até o envio e a leitura correta do documento Word.");
     if (snapshot.snapshot_scope === "selected_articles") {
       warningParts.push("Esta captura contém somente o recorte de artigos configurado para o estudo.");
     }
@@ -711,10 +711,10 @@ async function loadLegalLaw(lawId) {
       $("#law-next-article").disabled = true;
       $("#law-current-article-title").textContent = "Texto por artigos indisponível";
       $("#law-article-text").textContent = law.study_blocked
-        ? (law.study_block_reason || law.source_note || "O estudo desta norma está bloqueado até a captura integral e a validação do texto vigente na fonte oficial.")
+        ? (law.study_block_reason || law.source_note || "O estudo deste documento está bloqueado porque o Word importado não passou pela leitura dos artigos obrigatórios.")
         : law.id === "in-128-2022"
-          ? "Esta norma está acompanhada pelo índice oficial de atos modificadores. A captura atual não contém o texto consolidado separado por artigos. Use o link da fonte oficial para consultar a legislação."
-          : "A captura salva para esta norma não contém artigos que possam ser exibidos individualmente.";
+          ? "Este documento não contém artigos separados para leitura. Revise a estrutura do Word e envie novamente."
+          : "O Word importado não contém artigos identificáveis para exibição individual.";
       $("#law-favorite-article").disabled = true;
       $("#law-mark-difficult").disabled = true;
       $("#law-memory-create").disabled = true;
@@ -1017,7 +1017,7 @@ function renderLegalHistoryItems(container, changes, emptyMessage) {
     footer.className = "law-history-footer";
     const source = document.createElement("a");
     source.href = change.evidence_url || change.source_url
-      || (legalSelectedLaw ? legalLawSourceUrl(legalSelectedLaw) : "https://www.gov.br/");
+      || (legalSelectedLaw ? legalLawSourceUrl(legalSelectedLaw) : "#");
     source.target = "_blank";
     source.rel = "noopener noreferrer";
     source.textContent = "Abrir documento Word ↗";
@@ -1930,14 +1930,14 @@ async function loadClozeLaws() {
     if (!clozeLaws.length) {
       $("#cloze-law").replaceChildren();
       $("#start-cloze").disabled=true;
-      $("#cloze-note").textContent="Nenhuma norma com texto por artigo está disponível. Confira se a captura local da norma foi carregada.";
+      $("#cloze-note").textContent="Nenhum documento Word com artigos está disponível. Envie os arquivos às pastas por matéria.";
       renderClozeReviewOverview();
       return;
     }
     await loadClozeSnapshot();
     renderClozeReviewOverview();
   } catch (error) {
-    $("#cloze-note").textContent = "Não foi possível carregar as normas salvas. Recarregue o site e tente novamente.";
+    $("#cloze-note").textContent = "Não foi possível carregar os documentos Word. Recarregue o site e tente novamente.";
     console.error(error);
   }
 }
@@ -3948,7 +3948,7 @@ function confirmBeforeAfterAnswer() {
   });
   $("#before-after-change-feedback").classList.add("hidden");
   $("#before-after-change-question").hidden=false;$("#before-after-change-question").classList.remove("hidden");
-  $("#before-after-source").href=change.source_url||"https://www.gov.br/";
+  $("#before-after-source").href=change.source_url||"#";
   $("#before-after-feedback").classList.remove("hidden");
 }
 function chooseBeforeAfterChangeAnswer(index) {
@@ -4225,7 +4225,7 @@ function buildMemoryDeck() {
       ...saved,
       law_title: saved.law_title || law?.short_title || law?.title || "Norma",
       category: saved.category || (law ? legalLawMatter(law) : "Direito Previdenciário"),
-      source_url: snapshot?.source_url_used || saved.source_url || law?.url || "https://www.gov.br/",
+      source_url: snapshot?.source_url_used || saved.source_url || law?.url || "#",
       literal_text: currentText,
       source_type: "manual"
     });
@@ -4251,7 +4251,7 @@ function buildMemoryDeck() {
       law_title: lawTitle,
       article_label: articleLabel,
       category: beforeAfterCategoryForChange(change),
-      source_url: change.source_url || law?.url || "https://www.gov.br/",
+      source_url: change.source_url || law?.url || "#",
       literal_text: change.new_text,
       previous_text: change.old_text || "",
       change_summary: change.summary || "",
@@ -4362,7 +4362,7 @@ function saveMemoryCardFromLibrary() {
     law_title: legalSelectedLaw.short_title || legalSelectedLaw.title,
     article_label: legalSelectedArticle,
     category: legalLawMatter(legalSelectedLaw),
-    source_url: legalSnapshot?.source_url_used || legalSelectedLaw.url || "https://www.gov.br/",
+    source_url: legalSnapshot?.source_url_used || legalSelectedLaw.url || "#",
     literal_text: literalText,
     custom_answer: answer,
     prompts: [{ text: prompt, type: "manual" }],
