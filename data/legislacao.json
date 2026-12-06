@@ -1,12 +1,12 @@
 {
   "schema_version": 2,
   "monitor_version": 5,
-  "generated_at": "2026-12-06T18:35:36Z",
-  "last_check_attempt": "2026-12-06T18:35:36Z",
+  "generated_at": "2026-12-06T18:36:45Z",
+  "last_check_attempt": "2026-12-06T18:36:45Z",
   "last_successful_check": "2026-11-14T20:08:49Z",
   "last_word_import": null,
   "status": "parcial",
-  "summary": "7 fonte(s) consultada(s); 21 fonte(s) apresentaram erro (0 com limite de acesso, 1 bloqueada(s), 0 com resposta incompleta e 0 indisponível(is)). As capturas anteriores dessas fontes foram preservadas.",
+  "summary": "7 fonte(s) consultada(s); 21 fonte(s) apresentaram erro (0 com limite de acesso, 0 bloqueada(s), 0 com resposta incompleta e 0 indisponível(is)). As capturas anteriores dessas fontes foram preservadas.",
   "baseline_updated_count": 0,
   "laws": [
     {
@@ -98,7 +98,7 @@
       "source_file_path": null,
       "source_revision": null,
       "source_note": null,
-      "last_checked": "2026-12-06T18:35:36Z",
+      "last_checked": "2026-12-06T18:36:45Z",
       "article_count": 160,
       "parser_mode": "artigos",
       "snapshot_scope": "selected_articles",
@@ -159,7 +159,7 @@
       "source_file_path": null,
       "source_revision": null,
       "source_note": null,
-      "last_checked": "2026-12-06T18:35:36Z",
+      "last_checked": "2026-12-06T18:36:45Z",
       "article_count": 69,
       "parser_mode": "artigos",
       "snapshot_scope": "selected_articles",
@@ -370,7 +370,7 @@
       "source_file_path": null,
       "source_revision": null,
       "source_note": null,
-      "last_checked": "2026-12-06T18:35:36Z",
+      "last_checked": "2026-12-06T18:36:45Z",
       "article_count": 4,
       "parser_mode": "artigos",
       "snapshot_scope": "selected_articles",
@@ -405,7 +405,7 @@
       "source_file_path": null,
       "source_revision": null,
       "source_note": null,
-      "last_checked": "2026-12-06T18:35:36Z",
+      "last_checked": "2026-12-06T18:36:45Z",
       "article_count": 3,
       "parser_mode": "artigos",
       "snapshot_scope": "selected_articles",
@@ -622,7 +622,7 @@
       "source_file_path": null,
       "source_revision": null,
       "source_note": null,
-      "last_checked": "2026-12-06T18:35:36Z",
+      "last_checked": "2026-12-06T18:36:45Z",
       "article_count": 31,
       "parser_mode": "artigos",
       "snapshot_scope": "selected_articles",
@@ -657,7 +657,7 @@
       "source_file_path": null,
       "source_revision": null,
       "source_note": null,
-      "last_checked": "2026-12-06T18:35:36Z",
+      "last_checked": "2026-12-06T18:36:45Z",
       "article_count": 10,
       "parser_mode": "artigos",
       "snapshot_scope": "selected_articles",
@@ -777,23 +777,22 @@
       "baseline_updated": false,
       "source_url_used": "https://www.gov.br/inss/pt-br/centrais-de-conteudo/legislacao/instrucao-normativa/2022",
       "source_version_url": "https://www.gov.br/inss/pt-br/centrais-de-conteudo/legislacao/instrucao-normativa/2022",
-      "source_status": "blocked",
+      "source_status": "invalid_response",
       "source_attempts": [
         {
           "url": "https://portalin.inss.gov.br/in/540",
           "attempt": 1,
           "outcome": "error",
-          "failure_type": "access_denied",
-          "http_status": 403,
-          "retry_after_seconds": null,
-          "detail": "<html>\r <head><title>403 Forbidden</title></head>\r <body>\r <center><h1>403 Forbidden</h1></center>\r </body>\r </html>\r <!-- a padding to disable MSIE and Chrome friendly error page -->\r <!-- a padding to disable MSIE and Chrome friendly erro"
+          "failure_type": "incomplete_response",
+          "http_status": 200,
+          "detail": "A fonte retornou menos de 350 caracteres úteis."
         }
       ],
       "source_failure_count": 1,
-      "source_failure_type": "access_denied",
+      "source_failure_type": "incomplete_response",
       "retry_after_seconds": null,
       "new_changes_detected": 0,
-      "error": "SourceFetchError: Nenhuma fonte configurada respondeu de forma válida: https://portalin.inss.gov.br/in/540 -> access_denied: <html>\r <head><title>403 Forbidden</title></head>\r <body>\r <center><h1>403 Forbidden</h1></center>\r </body>\r </html>\r <!-- a padding to disable MSIE and Chrome friendly error page -->\r <!-- a padding to disable MSIE and Chrome friendly erro"
+      "error": "SourceFetchError: Nenhuma fonte configurada respondeu de forma válida: https://portalin.inss.gov.br/in/540 -> incomplete_response: A fonte retornou menos de 350 caracteres úteis."
     },
     {
       "id": "decreto-lei-2848-1940",
@@ -806,7 +805,7 @@
       "source_file_path": null,
       "source_revision": null,
       "source_note": "A fonte oficial do Planalto confirmou os dois dispositivos, mas a página bloqueou a leitura automatizada direta. A captura atual foi montada a partir de trechos indexados do próprio Planalto e ainda não foi validada integralmente. Mantenha o estudo e a geração de questões bloqueados até recaptura direta.",
-      "last_checked": "2026-12-06T18:35:36Z",
+      "last_checked": "2026-12-06T18:36:45Z",
       "article_count": 2,
       "parser_mode": "artigos",
       "snapshot_scope": "selected_articles",
@@ -1036,18 +1035,17 @@
     {
       "law_id": "in-128-2022",
       "law_title": "Instrução Normativa PRES/INSS nº 128, de 28 de março de 2022",
-      "message": "SourceFetchError: Nenhuma fonte configurada respondeu de forma válida: https://portalin.inss.gov.br/in/540 -> access_denied: <html>\r <head><title>403 Forbidden</title></head>\r <body>\r <center><h1>403 Forbidden</h1></center>\r </body>\r </html>\r <!-- a padding to disable MSIE and Chrome friendly error page -->\r <!-- a padding to disable MSIE and Chrome friendly erro",
-      "source_status": "blocked",
-      "failure_type": "access_denied",
+      "message": "SourceFetchError: Nenhuma fonte configurada respondeu de forma válida: https://portalin.inss.gov.br/in/540 -> incomplete_response: A fonte retornou menos de 350 caracteres úteis.",
+      "source_status": "invalid_response",
+      "failure_type": "incomplete_response",
       "attempts": [
         {
           "url": "https://portalin.inss.gov.br/in/540",
           "attempt": 1,
           "outcome": "error",
-          "failure_type": "access_denied",
-          "http_status": 403,
-          "retry_after_seconds": null,
-          "detail": "<html>\r <head><title>403 Forbidden</title></head>\r <body>\r <center><h1>403 Forbidden</h1></center>\r </body>\r </html>\r <!-- a padding to disable MSIE and Chrome friendly error page -->\r <!-- a padding to disable MSIE and Chrome friendly erro"
+          "failure_type": "incomplete_response",
+          "http_status": 200,
+          "detail": "A fonte retornou menos de 350 caracteres úteis."
         }
       ],
       "retry_after_seconds": null
