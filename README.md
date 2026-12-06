@@ -12,11 +12,11 @@ Envie os arquivos .docx para uma destas três pastas:
 
 | Pasta | Matéria | Documento inicial |
 |---|---|---|
-| Constitucional/ | Direito Constitucional | art_5ao17.docx — Constituição Federal, arts. 5º a 17 |
-| Administrativo/ | Direito Administrativo | Art_37ao41.docx — Constituição Federal, arts. 37 a 41 |
+| Constitucional/ | Direito Constitucional | art_5ao17.docx e Art_37ao41.docx |
+| Administrativo/ | Direito Administrativo | Reservada para leis e normas próprias da matéria |
 | Previdenciario/ | Direito Previdenciário | Reservada para os próximos documentos |
 
-Os dois primeiros arquivos são tratados como materiais separados, mesmo que ambos sejam partes da Constituição Federal. Assim, cada pasta aparece como uma matéria própria na biblioteca.
+Os dois documentos iniciais ficam em `Constitucional/` e são tratados como materiais separados da mesma matéria: arts. 5º a 17 (direitos e garantias fundamentais) e arts. 37 a 41 (Administração Pública). O edital INSS de 2022 coloca expressamente os arts. 37 a 41 dentro de **Noções de Direito Constitucional**, no item 14.2.2. A pasta `Administrativo/` continua disponível para outros atos cobrados em Noções de Direito Administrativo.
 
 ## Como enviar ou substituir um Word
 
