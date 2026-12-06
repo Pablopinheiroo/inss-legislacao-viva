@@ -228,6 +228,8 @@ def main() -> int:
                 fail(errors, "Várias afirmações", str(group.get("id")), "fonte do grupo diverge da captura")
             if group.get("source_article_hash") != article_fingerprint(article_text):
                 fail(errors, "Várias afirmações", str(group.get("id")), "hash do grupo diverge da captura")
+            if normalize(group.get("literal_text")) != normalize(article_text):
+                fail(errors, "Várias afirmações", str(group.get("id")), "texto integral do grupo não corresponde ao artigo Word")
 
     active_total = len(ce_rows) + len(error_rows) + len(discover_rows) + len(multi_rows)
     print("Validação da biblioteca Word e dos jogos")
