@@ -149,6 +149,7 @@ def set_common_fields(item: dict, law: dict, snapshot: dict, article_key: str) -
     result["source_revision"] = snapshot["source_revision"]
     result["source_snapshot_hash"] = snapshot["content_hash"]
     result["source_article_hash"] = fingerprint(snapshot["articles"][article_key])
+    result["literal_text"] = snapshot["articles"][article_key]
     result["preferred_source_url"] = None
     result["validation_status"] = "validated"
     result["validation_method"] = "word_import_article_and_anchor_check"
@@ -218,6 +219,7 @@ def rebase_banks(root: Path, laws: list[dict], snapshots: dict) -> dict:
                         "source_revision": snapshot["source_revision"],
                         "source_snapshot_hash": snapshot["content_hash"],
                         "source_article_hash": fingerprint(article_text),
+                        "literal_text": article_text,
                         "validation_status": "validated",
                         "validation_method": "word_import_all_statement_anchors",
                     })
