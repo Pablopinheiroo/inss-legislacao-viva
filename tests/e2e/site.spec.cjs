@@ -6,15 +6,9 @@ async function openApp(page) {
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/");
-  await expect(page.locator("#system-status span:last-child")).toHaveText(/Verificação (concluída|parcial|erro)|Falha na verificação/, { timeout: 60_000 });
+  await expect(page.locator("#system-status span:last-child")).toHaveText(/Biblioteca Word|Aguardando documentos Word/, { timeout: 60_000 });
   await expect(page.locator("#study-subject-grid")).toHaveCount(0);
-  await expect(page.locator("#law-article-select")).toBeEnabled({ timeout: 60_000 });
-  await expect(page.locator("#law-article-text")).not.toBeEmpty({ timeout: 60_000 });
-  await expect(page.locator("#start-quiz")).toBeEnabled({ timeout: 60_000 });
-  await expect(page.locator("#start-cloze")).toBeEnabled({ timeout: 60_000 });
-  await expect(page.locator("#start-error")).toBeEnabled({ timeout: 60_000 });
-  await expect(page.locator("#start-article")).toBeEnabled({ timeout: 60_000 });
-  await expect(page.locator("#start-multi-ce")).toBeEnabled({ timeout: 60_000 });
+  await expect(page.locator("#law-library-count")).toContainText(/documentos Word|normas cadastradas/, { timeout: 60_000 });
   return pageErrors;
 }
 
@@ -43,7 +37,6 @@ test("navegação entre as quatro áreas, submenus e Radar", async ({ page }) =>
     ["tab-find-error", "find-error-view"],
     ["tab-article", "article-view"],
     ["tab-multi-ce", "multi-ce-view"],
-    ["tab-before-after", "before-after-view"],
     ["tab-memory", "memory-view"],
     ["tab-simulado", "simulado-view"],
   ]) {
@@ -64,23 +57,34 @@ test("navegação entre as quatro áreas, submenus e Radar", async ({ page }) =>
   await expect(page.locator("#section-nav")).toBeHidden();
 });
 
-test("Biblioteca Lei Seca mantém o texto local e liga à fonte oficial", async ({ page }) => {
+test("Biblioteca Lei Seca mostra o estado dos documentos Word", async ({ page }) => {
   await openApp(page);
+  const docs = await page.evaluate(async () => {
+    const response = await fetch("data/laws.json");
+    return response.json();
+  });
   await page.locator("#area-lei-seca").click();
-  await expect(page.locator("#law-reader")).toBeVisible();
-  await expect(page.locator("#law-article-select")).toBeEnabled();
-  await expect(page.locator("#law-article-text")).not.toBeEmpty();
-  await expect(page.locator("#law-reader-warning")).toContainText("captura salva");
-  await expect(page.locator("#law-mark-studied")).toBeEnabled();
-  await expect(page.locator("#law-favorite-article")).toBeEnabled();
-  const source = new URL(await page.locator("#law-reader-source").getAttribute("href"));
-  expect(source.hostname).toBe("www.planalto.gov.br");
-  const options = await page.locator("#law-article-select option").count();
-  expect(options).toBeGreaterThan(1);
+  if (!docs.length) {
+    await expect(page.locator("#law-reader")).toBeHidden();
+    await expect(page.locator("#law-reader-empty")).toBeVisible();
+    await expect(page.locator("#law-library-list")).toContainText("Nenhum documento Word foi enviado");
+  } else {
+    await expect(page.locator("#law-reader")).toBeVisible();
+    await expect(page.locator("#law-article-select")).toBeEnabled();
+    await expect(page.locator("#law-article-text")).not.toBeEmpty();
+    await expect(page.locator("#law-reader-warning")).toContainText("não consulta fontes externas");
+    await expect(page.locator("#law-mark-studied")).toBeEnabled();
+    await expect(page.locator("#law-favorite-article")).toBeEnabled();
+    const source = new URL(await page.locator("#law-reader-source").getAttribute("href"));
+    expect(source.hostname).toBe("github.com");
+    const options = await page.locator("#law-article-select option").count();
+    expect(options).toBeGreaterThan(1);
+  }
 });
 
-test("os modos legislativos e simulados voltam a ter banco local disponível", async ({ page }) => {
+test("os jogos permanecem funcionais e aguardam os artigos Word", async ({ page }) => {
   const pageErrors = await openApp(page);
+  const docs = await page.evaluate(async () => (await (await fetch("data/laws.json")).json()).length);
   await enterGames(page);
 
   for (const [tab, button] of [
@@ -91,30 +95,29 @@ test("os modos legislativos e simulados voltam a ter banco local disponível", a
     ["tab-multi-ce", "start-multi-ce"]
   ]) {
     await page.locator("#" + tab).click();
-    await expect(page.locator("#" + button)).toBeEnabled({ timeout: 60_000 });
+    await expect(page.locator("#" + button)).toBeVisible();
+    if (!docs) await expect(page.locator("#" + button)).toBeDisabled();
   }
 
   await page.locator("#tab-simulado").click();
-  await expect(page.locator("#start-simulado")).toBeEnabled({ timeout: 60_000 });
-  await expect(page.locator("#simulado-bank-note")).not.toContainText("0 questão(ões)");
+  await expect(page.locator("#start-simulado")).toBeVisible();
+  if (!docs) await expect(page.locator("#start-simulado")).toBeDisabled();
 
-  await page.locator("#tab-before-after").click();
-  await expect(page.locator("#before-after-count-note")).toContainText(/alteração|comparação|registro/i);
-
+  await expect(page.locator("#tab-before-after")).toBeHidden();
   await page.locator("#tab-memory").click();
-  await expect(page.locator("#memory-note")).not.toContainText("Nenhum cartão pôde ser montado", { timeout: 60_000 });
+  await expect(page.locator("#memory-note")).not.toBeEmpty();
   expect(pageErrors).toEqual([]);
 });
 
-test("Lei Seca exibe apenas instrumentos normativos, sem matérias não legislativas", async ({ page }) => {
+test("Lei Seca exibe somente os documentos Word das três matérias", async ({ page }) => {
   await openApp(page);
   await page.locator("#area-lei-seca").click();
-  await expect(page.locator("#law-library-count")).toContainText("normas cadastradas");
-  await expect(page.locator("#law-library-list")).toContainText("Lei 8.213/1991");
-  await expect(page.locator("#law-library-list")).toContainText("Decreto 3.048/1999");
+  await expect(page.locator("#law-library-count")).toContainText(/documentos Word|normas cadastradas/);
   await expect(page.locator("#law-library-list")).not.toContainText("Português");
   await expect(page.locator("#law-library-list")).not.toContainText("Informática");
   await expect(page.locator("#law-library-list")).not.toContainText("Raciocínio Lógico");
+  await expect(page.locator("#law-library-list")).not.toContainText("Lei 8.213/1991");
+  await expect(page.locator("#law-library-list")).not.toContainText("Decreto 3.048/1999");
 });
 
 test("cálculo de XP e domínio por assunto com dados controlados", async ({ page }) => {
@@ -229,7 +232,9 @@ test("uso responsivo em celular e computador sem chamadas a servidor próprio", 
   await page.setViewportSize({ width: 390, height: 844 });
   await openApp(page);
   await page.locator("#area-lei-seca").click();
-  await expect(page.locator("#law-reader")).toBeVisible();
+  const docs = await page.evaluate(async () => (await (await fetch("data/laws.json")).json()).length);
+  if (docs) await expect(page.locator("#law-reader")).toBeVisible();
+  else await expect(page.locator("#law-reader-empty")).toBeVisible();
   const mobileMetrics = await page.evaluate(() => ({
     width: window.innerWidth,
     document: document.documentElement.scrollWidth,
@@ -240,13 +245,12 @@ test("uso responsivo em celular e computador sem chamadas a servidor próprio", 
   for (const id of ["area-estudar", "area-lei-seca", "area-jogos", "area-desempenho"]) {
     await expect(page.locator("#" + id)).toBeVisible();
   }
-  const header = await page.evaluate(() => {
-    const brand = document.querySelector(".topbar-brand-area").getBoundingClientRect();
-    const bell = document.querySelector("#notification-button").getBoundingClientRect();
-    return { brandRight: brand.right, bellLeft: bell.left, bellRight: bell.right, width: innerWidth };
-  });
-  expect(header.brandRight).toBeLessThanOrEqual(header.bellLeft + 1);
-  expect(header.bellRight).toBeLessThanOrEqual(header.width + 1);
+  await expect(page.locator("#notification-button")).toBeHidden();
+  const header = await page.evaluate(() => ({
+    brandRight: document.querySelector(".topbar-brand-area").getBoundingClientRect().right,
+    width: innerWidth
+  }));
+  expect(header.brandRight).toBeLessThanOrEqual(header.width + 1);
 
   await page.setViewportSize({ width: 1365, height: 900 });
   await page.locator("#area-desempenho").click();
