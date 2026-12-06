@@ -17,7 +17,7 @@ class ImportarWordTests(unittest.TestCase):
         for number in range(start, end + 1):
             document.add_paragraph(
                 f"Art. {number}º Este dispositivo estabelece uma regra constitucional "
-                f"de teste para o artigo número {number}."
+                f"de teste para o artigo número {number}. (Redação dada pela Emenda Constitucional nº 19, de 1998)"
             )
             document.add_paragraph("§ 1º A regra será aplicada nos termos deste artigo.")
             document.add_paragraph("I - observar o texto constitucional.")
@@ -35,8 +35,31 @@ class ImportarWordTests(unittest.TestCase):
                              {"constituicao-art-5-17", "constituicao-art-37-41"})
             self.assertEqual(result["snapshots"]["constituicao-art-5-17"]["article_count"], 13)
             self.assertEqual(result["snapshots"]["constituicao-art-37-41"]["article_count"], 5)
+            imported_art = result["snapshots"]["constituicao-art-5-17"]["articles"]["Art. 5"]
+            self.assertIn("regra constitucional de teste", imported_art)
+            self.assertNotIn("Redação dada pela Emenda", imported_art)
             self.assertEqual(result["manifest"]["status"], "biblioteca_word")
             self.assertEqual({law["matter"] for law in result["laws"]}, {"Direito Constitucional"})
+
+
+
+    def test_removes_editorial_notes_but_keeps_normative_parentheses_and_revocation_status(self):
+        raw = (
+            "Art. 37 A administração observará a regra (na forma da lei); "
+            "(Redação dada pela Emenda Constitucional nº 19, de 1998)\n"
+            "I - a regra foi incluída no texto; (Incluído pela Emenda Constitucional nº 19, de 1998)\n"
+            "II - consultar norma correlata; (Vide Lei nº 12.527, de 2011) (Regulamento) (Vigência)\n"
+            "§ 21. (Revogado pela Emenda Constitucional nº 103, de 2019)."
+        )
+        cleaned = importar_word.clean_editorial_notes(raw)
+        self.assertIn("(na forma da lei)", cleaned)
+        self.assertIn("§ 21. (Revogado).", cleaned)
+        self.assertNotIn("Redação dada", cleaned)
+        self.assertNotIn("Incluído pela", cleaned)
+        self.assertNotIn("Vide Lei", cleaned)
+        self.assertNotIn("Regulamento", cleaned)
+        self.assertNotIn("Vigência", cleaned)
+        self.assertNotIn("Emenda Constitucional", cleaned)
 
     def test_empty_folders_produce_empty_library_and_no_remote_lookup(self):
         with tempfile.TemporaryDirectory() as directory:
