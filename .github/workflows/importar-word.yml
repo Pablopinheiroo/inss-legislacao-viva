@@ -34,7 +34,7 @@ jobs:
         run: python -m pip install -r requirements.txt
       - name: Testar a importação sem consultar fontes externas
         run: |
-          python -m unittest tests.test_importar_word -v
+          python -m unittest discover -s tests -p 'test_importar_word.py' -v
           python scripts/importar_word.py
       - name: Validar biblioteca e jogos
         run: |
