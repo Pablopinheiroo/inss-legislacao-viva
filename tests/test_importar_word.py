@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -46,6 +47,40 @@ class ImportarWordTests(unittest.TestCase):
             external.assert_not_called()
             self.assertEqual(result["laws"], [])
             self.assertEqual(result["manifest"]["status"], "aguardando_word")
+
+    def test_rebases_existing_question_literal_text_to_uploaded_word(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_docx(root / "Constitucional" / "art_5ao17.docx", 5, 17)
+            base = root / "data" / "bancos-base"
+            base.mkdir(parents=True)
+            (base / "questoes.json").write_text(
+                json.dumps({
+                    "questions": [{
+                        "id": "test-art5",
+                        "law_id": "constituicao-1988",
+                        "law_title": "Constituição Federal",
+                        "category": "Direito Constitucional",
+                        "article": "Art. 5º",
+                        "article_key": "Art. 5",
+                        "topic": "Direitos fundamentais",
+                        "difficulty": "facil",
+                        "legal_reference": "Art. 5º da Constituição Federal",
+                        "explanation": "Certo. Fundamento legal: Art. 5º da Constituição Federal.",
+                        "statement": "O artigo assegura direitos fundamentais.",
+                        "answer": True,
+                        "supporting_excerpts": ["regra constitucional de teste"],
+                        "literal_text": "TEXTO ANTIGO QUE NÃO DEVE SER MOSTRADO"
+                    }]
+                }, ensure_ascii=False),
+                encoding="utf-8"
+            )
+            importar_word.import_documents(root, "owner/repo", "abc123")
+            active = json.loads((root / "data" / "questoes.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(active["questions"]), 1)
+            self.assertIn("regra constitucional de teste", active["questions"][0]["literal_text"])
+            self.assertNotIn("TEXTO ANTIGO", active["questions"][0]["literal_text"])
+            self.assertEqual(active["questions"][0]["law_id"], "constituicao-art-5-17")
 
     def test_missing_required_article_aborts_import(self):
         with tempfile.TemporaryDirectory() as directory:
