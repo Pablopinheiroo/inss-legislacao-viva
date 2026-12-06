@@ -215,7 +215,7 @@ function renderLaws() {
   trackedLaws.forEach(law => {
     const link = document.createElement("a");
     link.className = "law-item";
-    link.href = law.url;
+    link.href = law.source_url_used || law.url;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     const title = document.createElement("span");
@@ -225,7 +225,17 @@ function renderLaws() {
     const lastAttempt = attempts.length ? attempts[attempts.length - 1] : null;
     const attemptCount = attempts.length;
     const httpLabel = lastAttempt && lastAttempt.http_status ? " · HTTP " + lastAttempt.http_status : "";
-    if (law.error) {
+    if (law.source_kind === "arquivo_word_usuario") {
+      if (law.error) {
+        status.textContent = "erro ao importar Word · captura anterior preservada";
+        status.title = law.error;
+        status.classList.add("source-error");
+      } else {
+        status.textContent = "arquivo Word importado · " + law.article_count + " artigos";
+        status.title = "Arquivo: " + (law.source_file_path || "fontes-word/").toString()
+          + ". O site compara as versões enviadas; não confirma sozinho a vigência oficial.";
+      }
+    } else if (law.error) {
       const messages = {
         rate_limited: "limite (429)",
         blocked: "bloqueado",
@@ -413,6 +423,9 @@ function legalLawSourceUrl(law, status = legalLawStatus(law.id)) {
   return status && status.source_url_used ? status.source_url_used : law.url || "";
 }
 function legalLawLastCheckedText(status) {
+  if (status && status.source_kind === "arquivo_word_usuario" && status.last_checked) {
+    return "Última importação do Word: " + formatDate(status.last_checked);
+  }
   if (status && status.last_checked) {
     return "Última consulta bem-sucedida: " + formatDate(status.last_checked);
   }
@@ -579,8 +592,11 @@ function renderLegalLibrary() {
           source.href = sourceUrl;
           source.target = "_blank";
           source.rel = "noopener noreferrer";
-          source.textContent = "Fonte oficial ↗";
-          source.title = "Abrir a fonte oficial utilizada pelo monitoramento";
+          const userWordSource = status && status.source_kind === "arquivo_word_usuario";
+          source.textContent = userWordSource ? "Arquivo Word no GitHub ↗" : "Fonte oficial ↗";
+          source.title = userWordSource
+            ? "Abrir a versão do arquivo Word usada pelo site"
+            : "Abrir a fonte oficial utilizada pelo monitoramento";
           metadata.append(source);
         } else {
           const noSource = document.createElement("small");
@@ -631,8 +647,13 @@ async function loadLegalLaw(lawId) {
       law.title !== law.short_title ? law.title : "",
       law.edital_item ? "Conteúdo do edital: " + law.edital_item : ""
     ].filter(Boolean).join(" · ");
-    $("#law-reader-source").href = law.url || snapshot.source_url_used;
-    $("#law-reader-source").textContent = law.id === "in-128-2022" ? "Portal IN oficial do INSS ↗" : "Fonte oficial preferencial do Planalto ↗";
+    const isUserWordSource = snapshot.source_kind === "arquivo_word_usuario";
+    $("#law-reader-source").href = isUserWordSource
+      ? (snapshot.source_version_url || snapshot.source_url_used)
+      : (law.url || snapshot.source_url_used);
+    $("#law-reader-source").textContent = isUserWordSource
+      ? "Abrir arquivo Word usado pelo site ↗"
+      : law.id === "in-128-2022" ? "Portal IN oficial do INSS ↗" : "Fonte oficial preferencial do Planalto ↗";
     $("#law-reader-warning").classList.add("hidden");
     const status = legalLawStatus(law.id);
     if (status && status.error) {
@@ -645,7 +666,9 @@ async function loadLegalLaw(lawId) {
     }
     if (law.source_note) warningParts.push(law.source_note);
     if (law.monitor_note) warningParts.push(law.monitor_note);
-    if (law.snapshot_trust_status === "captura_historica_nao_revalidada" ||
+    if (isUserWordSource) {
+      warningParts.push("Este texto foi importado de um arquivo Word enviado ao GitHub. O site organiza os artigos e compara versões quando você substitui o arquivo, mas não verifica sozinho se o documento corresponde à redação oficial vigente. Confira a vigência na publicação oficial.");
+    } else if (law.snapshot_trust_status === "captura_historica_nao_revalidada" ||
         (law.source_sync_status && law.source_sync_status !== "sincronizado_e_validado")) {
       let snapshotHost = "fonte registrada na captura";
       try { snapshotHost = new URL(snapshot.source_url_used).hostname; } catch (_) {}
