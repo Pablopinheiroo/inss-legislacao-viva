@@ -176,7 +176,14 @@ def rebase_banks(root: Path, laws: list[dict], snapshots: dict) -> dict:
         if not source_path.exists():
             source_path = output_dir / filename
         original = read_json(source_path, {collection: []})
-        rows = original.get(collection, []) if isinstance(original, dict) else []
+        current = read_json(output_dir / filename, {collection: []})
+        base_rows = original.get(collection, []) if isinstance(original, dict) else []
+        current_rows = current.get(collection, []) if isinstance(current, dict) else []
+        # Mantém questões novas/editadas no banco ativo e também preserva o banco-base original.
+        merged = {str(row.get("id") or f"base-{index}"): row for index, row in enumerate(base_rows)}
+        for index, row in enumerate(current_rows):
+            merged[str(row.get("id") or f"active-{index}")] = row
+        rows = list(merged.values())
         accepted = []
         for row in rows:
             article_key = row.get("article_key") or row.get("answer_article_key")
