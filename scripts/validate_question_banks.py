@@ -83,6 +83,9 @@ def check_common(item: dict, bank: str, key: str, anchors: list[str], snapshots:
         return None
     if item.get("source_article_hash") != article_fingerprint(article_text):
         fail(errors, bank, item_id, "hash do dispositivo não corresponde ao Word")
+    literal_text = str(item.get("literal_text") or "")
+    if literal_text and normalize(literal_text) != normalize(article_text):
+        fail(errors, bank, item_id, "texto integral exibido não corresponde ao artigo do Word")
     good_anchors = [str(anchor).strip() for anchor in anchors if str(anchor or "").strip()]
     if not good_anchors:
         fail(errors, bank, item_id, "questão sem trecho-âncora")
