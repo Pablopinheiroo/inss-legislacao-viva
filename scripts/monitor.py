@@ -5,26 +5,35 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
 import re
+import subprocess
 import sys
 import time
 from email.utils import parsedate_to_datetime
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 import requests
 from bs4 import BeautifulSoup
+from docx import Document
+from docx.oxml.table import CT_Tbl
+from docx.oxml.text.paragraph import CT_P
+from docx.table import Table
+from docx.text.paragraph import Paragraph
 from pypdf import PdfReader
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 SNAPSHOTS = DATA / "snapshots"
+WORD_SOURCES = ROOT / "fontes-word"
 LAWS_FILE = DATA / "laws.json"
 OUTPUT_FILE = DATA / "legislacao.json"
+WORD_SOURCE_KIND = "arquivo_word_usuario"
 SNAPSHOT_VERSION = 4
-MONITOR_VERSION = 4
+MONITOR_VERSION = 5
 
 # A inicial maiúscula é intencional: referências como "art. 6º da EC..." não
 # podem ser confundidas com o início de um dispositivo.
@@ -357,8 +366,100 @@ def validate_law_identity(text: str, law: dict[str, Any], source_url: str) -> No
         )
 
 
+def word_source_path(law: dict[str, Any]) -> Path:
+    """Localiza o DOCX pelo identificador exato da norma no catálogo."""
+    return WORD_SOURCES / (str(law["id"]) + ".docx")
+
+
+def word_source_urls(law: dict[str, Any], path: Path) -> tuple[str, str, str]:
+    """Retorna link estável do arquivo e link imutável da versão importada."""
+    try:
+        relative = path.relative_to(ROOT).as_posix()
+    except ValueError:
+        relative = "fontes-word/" + path.name
+
+    repository = os.environ.get("GITHUB_REPOSITORY", "Pablopinheiroo/inss-legislacao-viva")
+    stable_url = "https://github.com/" + repository + "/blob/main/" + quote(relative, safe="/")
+
+    commit = ""
+    try:
+        result = subprocess.run(
+            ["git", "log", "-1", "--format=%H", "--", relative],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        commit = result.stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        commit = ""
+
+    version_ref = commit or "main"
+    version_url = "https://github.com/" + repository + "/blob/" + quote(version_ref, safe="/") + "/" + quote(relative, safe="/")
+    revision = "Arquivo Word enviado pelo usuário"
+    if commit:
+        revision += " · versão Git " + commit[:7]
+    return stable_url, version_url, revision
+
+
+def extract_docx_text(path: Path) -> str:
+    """Extrai parágrafos e tabelas do DOCX na ordem em que aparecem."""
+    if not path.is_file():
+        raise FileNotFoundError("Arquivo Word não encontrado: " + str(path))
+
+    try:
+        document = Document(str(path))
+        blocks: list[str] = []
+        for element in document.element.body.iterchildren():
+            if isinstance(element, CT_P):
+                paragraph = Paragraph(element, document)
+                if paragraph.text.strip():
+                    blocks.append(paragraph.text)
+            elif isinstance(element, CT_Tbl):
+                table = Table(element, document)
+                for row in table.rows:
+                    for cell in row.cells:
+                        cell_text = cell.text.strip()
+                        if cell_text:
+                            blocks.extend(cell_text.splitlines())
+
+        text = normalize("\n".join(blocks))
+    except Exception as exc:
+        raise ValueError(
+            "Não foi possível abrir o DOCX '" + path.name + "': " + type(exc).__name__ + ": " + str(exc)[:240]
+        ) from exc
+
+    if len(text) < 80:
+        raise ValueError(
+            "O arquivo Word '" + path.name + "' não contém texto suficiente para importar."
+        )
+    return text
+
+
 def fetch_law_text(law: dict[str, Any]) -> tuple[str, str, dict[str, Any]]:
-    """Tenta as fontes em ordem e devolve diagnóstico de cada tentativa."""
+    """Prioriza DOCX enviado ao repositório; sem DOCX, usa fontes externas."""
+    local_word = word_source_path(law)
+    if local_word.is_file():
+        # A existência do arquivo é uma escolha explícita para esta norma.
+        # Se o DOCX estiver inválido, a captura anterior é preservada; não há
+        # fallback silencioso para uma fonte externa diferente.
+        text = extract_docx_text(local_word)
+        stable_url, version_url, revision = word_source_urls(law, local_word)
+        validate_law_identity(text, law, stable_url)
+        return text, stable_url, {
+            "source_status": "arquivo_word",
+            "source_kind": WORD_SOURCE_KIND,
+            "source_name": "Arquivo Word fornecido pelo usuário",
+            "source_file_path": local_word.relative_to(ROOT).as_posix(),
+            "source_version_url": version_url,
+            "source_revision": revision,
+            "source_attempts": [],
+            "source_failure_count": 0,
+            "source_failure_type": None,
+            "retry_after_seconds": None,
+        }
+
     urls = law.get("fetch_urls") or [law["url"]]
     attempts: list[dict[str, Any]] = []
     failure_types: list[str] = []
@@ -390,6 +491,10 @@ def fetch_law_text(law: dict[str, Any]) -> tuple[str, str, dict[str, Any]]:
                 status = "ok"
             return text, url, {
                 "source_status": status,
+                "source_kind": "fonte_externa",
+                "source_name": law.get("source_name", "Fonte externa cadastrada"),
+                "source_version_url": url,
+                "source_revision": law.get("source_revision"),
                 "source_attempts": attempts,
                 "source_failure_count": len(prior_failures),
                 "source_failure_type": None,
@@ -434,6 +539,7 @@ def fetch_law_text(law: dict[str, Any]) -> tuple[str, str, dict[str, Any]]:
         failure_type,
         attempts,
     )
+
 
 def split_articles(text: str) -> dict[str, str]:
     articles: dict[str, list[str]] = {}
@@ -720,6 +826,10 @@ def make_snapshot(
     law: dict[str, Any],
     source_url_used: str | None = None,
     captured_at: str | None = None,
+    source_kind: str = "fonte_externa",
+    source_name: str | None = None,
+    source_revision: str | None = None,
+    source_version_url: str | None = None,
 ) -> dict[str, Any]:
     # O Decreto 3.048/1999 é um ato que aprova um regulamento em anexo.
     # O texto compilado do Planalto contém primeiro os arts. 1º a 3º do
@@ -761,13 +871,20 @@ def make_snapshot(
     components = {article: split_article_components(body) for article, body in articles.items()}
 
     source = source_url_used or law["url"]
+    source_metadata = {
+        "source_kind": source_kind,
+        "source_name": source_name or law.get("source_name", "Fonte externa cadastrada"),
+        "source_version_url": source_version_url or source,
+    }
+    revision = source_revision if source_revision is not None else law.get("source_revision")
     if articles:
         content = json.dumps(articles, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         return {
+            **source_metadata,
             "snapshot_version": SNAPSHOT_VERSION,
             "captured_at": captured_at,
             "source_url_used": source,
-            "source_revision": law.get("source_revision"),
+            "source_revision": revision,
             "parser_mode": "artigos",
             "snapshot_scope": scope,
             "article_count": len(articles),
@@ -781,10 +898,11 @@ def make_snapshot(
     mode = law.get("monitor_mode", "texto")
     content = text
     return {
+        **source_metadata,
         "snapshot_version": SNAPSHOT_VERSION,
         "captured_at": captured_at,
         "source_url_used": source,
-        "source_revision": law.get("source_revision"),
+        "source_revision": revision,
         "parser_mode": "index" if mode == "index" else "documento",
         "snapshot_scope": law.get("snapshot_scope", "official_index" if mode == "index" else "document_text"),
         "article_count": 0,
@@ -920,7 +1038,9 @@ def make_change(
         "new_text": new,
         "summary": summary,
         "source_url": law["url"],
-        "evidence_url": law.get("source_url_used", law["url"]),
+        "evidence_url": law.get("source_version_url") or law.get("source_url_used", law["url"]),
+        "source_kind": law.get("source_kind", "fonte_externa"),
+        "source_name": law.get("source_name"),
         "review_required": True,
         "date_note": date_note,
     }
@@ -1109,9 +1229,22 @@ def run() -> int:
         previous_snapshot = load_json(snapshot_path, None)
         try:
             text, source_url_used, source_diagnostics = fetch_law_text(law)
-            current = make_snapshot(text, law, source_url_used, detected)
+            source_kind = source_diagnostics.get("source_kind", "fonte_externa")
+            source_name = source_diagnostics.get("source_name", law.get("source_name", "Fonte externa cadastrada"))
+            source_revision = source_diagnostics.get("source_revision", law.get("source_revision"))
+            source_version_url = source_diagnostics.get("source_version_url", source_url_used)
+            current = make_snapshot(
+                text, law, source_url_used, detected,
+                source_kind, source_name, source_revision, source_version_url,
+            )
             validate_snapshot_continuity(previous_snapshot, current)
-            law_with_source = {**law, "source_url_used": source_url_used}
+            law_with_source = {
+                **law,
+                "source_url_used": source_url_used,
+                "source_version_url": source_version_url,
+                "source_kind": source_kind,
+                "source_name": source_name,
+            }
             rebuilt = baseline_must_be_rebuilt(previous_snapshot, current)
             changes = compare(law_with_source, previous_snapshot, current, detected)
             if rebuilt:
@@ -1126,8 +1259,10 @@ def run() -> int:
                 "short_title": law.get("short_title", law["title"]),
                 "category": law["category"],
                 "url": law["url"],
-                "source_name": law.get("source_name", "Fonte oficial"),
-                "source_revision": law.get("source_revision"),
+                "source_name": source_name,
+                "source_kind": source_kind,
+                "source_file_path": source_diagnostics.get("source_file_path"),
+                "source_revision": source_revision,
                 "source_note": law.get("source_note"),
                 "last_checked": detected,
                 "article_count": current["article_count"],
@@ -1135,6 +1270,7 @@ def run() -> int:
                 "snapshot_scope": current["snapshot_scope"],
                 "baseline_updated": rebuilt,
                 "source_url_used": source_url_used,
+                "source_version_url": source_version_url,
                 "source_status": source_diagnostics["source_status"],
                 "source_attempts": source_diagnostics["source_attempts"],
                 "source_failure_count": source_diagnostics["source_failure_count"],
@@ -1155,6 +1291,14 @@ def run() -> int:
             source_status = source_status_for_failure(failure_type)
             source_attempts = exc.attempts if isinstance(exc, SourceFetchError) else []
             retry_after = exc.retry_after_seconds if isinstance(exc, SourceFetchError) else None
+            local_word = word_source_path(law)
+            failed_word_source = local_word.is_file()
+            failed_source_kind = WORD_SOURCE_KIND if failed_word_source else "fonte_externa"
+            failed_source_name = "Arquivo Word fornecido pelo usuário" if failed_word_source else law.get("source_name", "Fonte externa cadastrada")
+            failed_source_url = word_source_urls(law, local_word)[0] if failed_word_source else (
+                previous_snapshot.get("source_url_used") if previous_snapshot else None
+            )
+            failed_source_version_url = word_source_urls(law, local_word)[1] if failed_word_source else failed_source_url
             errors.append({
                 "law_id": law["id"], "law_title": law["title"], "message": message,
                 "source_status": source_status, "failure_type": failure_type,
@@ -1166,15 +1310,18 @@ def run() -> int:
                 "short_title": law.get("short_title", law["title"]),
                 "category": law["category"],
                 "url": law["url"],
-                "source_name": law.get("source_name", "Fonte oficial"),
-                "source_revision": law.get("source_revision"),
+                "source_name": failed_source_name,
+                "source_kind": failed_source_kind,
+                "source_file_path": local_word.relative_to(ROOT).as_posix() if failed_word_source else None,
+                "source_revision": "Arquivo Word com falha na importação" if failed_word_source else law.get("source_revision"),
                 "source_note": law.get("source_note"),
                 "last_checked": None,
                 "article_count": previous_snapshot.get("article_count", 0) if previous_snapshot else 0,
                 "parser_mode": previous_snapshot.get("parser_mode", "indisponivel") if previous_snapshot else "indisponivel",
                 "snapshot_scope": previous_snapshot.get("snapshot_scope") if previous_snapshot else None,
                 "baseline_updated": False,
-                "source_url_used": previous_snapshot.get("source_url_used") if previous_snapshot else None,
+                "source_url_used": failed_source_url,
+                "source_version_url": failed_source_version_url,
                 "source_status": source_status,
                 "source_attempts": source_attempts,
                 "source_failure_count": len([item for item in source_attempts if item.get("outcome") == "error"]),
@@ -1189,12 +1336,20 @@ def run() -> int:
     all_changes.sort(key=lambda item: item.get("detected_at", ""), reverse=True)
     all_changes = all_changes[:300]
 
+    word_success_count = sum(
+        1 for item in law_results
+        if item.get("source_kind") == WORD_SOURCE_KIND and not item.get("error")
+    )
+    external_success_count = success_count - word_success_count
+
     if laws and success_count == len(laws):
         status = "ok"
-        last_success = detected
+        # Importar DOCX não equivale a conferir a vigência em fonte oficial.
+        last_success = detected if word_success_count == 0 else previous_data.get("last_successful_check")
         summary = (
-            f"{success_count} fontes oficiais consultadas; "
-            f"{baseline_count} capturas iniciais/atualizadas; "
+            f"{external_success_count} fonte(s) externa(s) consultada(s); "
+            f"{word_success_count} arquivo(s) Word fornecido(s) importado(s); "
+            f"{baseline_count} captura(s) inicial(is)/atualizada(s); "
             f"{sum(item.get('new_changes_detected', 0) for item in law_results)} alteração(ões) detectada(s)."
         )
     elif success_count:
@@ -1229,6 +1384,7 @@ def run() -> int:
         "generated_at": detected,
         "last_check_attempt": detected,
         "last_successful_check": last_success,
+        "last_word_import": detected if word_success_count else previous_data.get("last_word_import"),
         "status": status,
         "summary": summary,
         "baseline_updated_count": baseline_count,
@@ -1239,7 +1395,8 @@ def run() -> int:
     save_json(OUTPUT_FILE, output)
     print(
         "Resultado: " + status
-        + ". Fontes OK: " + str(success_count) + "/" + str(len(laws))
+        + ". Fontes externas OK: " + str(external_success_count)
+        + "; arquivos Word importados: " + str(word_success_count)
         + ". Capturas reestabelecidas: " + str(baseline_count)
     )
     return 0 if success_count == len(laws) else (1 if not success_count else 0)
