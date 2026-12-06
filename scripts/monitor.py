@@ -1422,4 +1422,5 @@ def run() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(run())
+    print("Este monitor de fontes externas foi desativado. Use scripts/importar_word.py para importar documentos Word.", file=sys.stderr)
+    raise SystemExit(2)
